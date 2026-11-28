@@ -125,7 +125,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v146 · café: coluna de desconto (%) no Registrar venda</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v147 · café: desconto da venda inteira (% ou R$) no Registrar venda</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -444,6 +444,17 @@
         <p class="small muted" style="margin-top:-4px">Preencha quanto vendeu de cada peça e a forma de pagamento. O app calcula a taxa do cartão, o café (20%) e quanto fica para a Nagori, registra a venda e baixa o estoque. ☕</p>
         <input class="search" id="cafePlanilhaBusca" placeholder="🔎 procurar peça do café..." style="margin-top:8px" />
         <div id="cafePlanilha" style="margin-top:8px"></div>
+        <div id="cafeDescBox" style="display:none;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+          <div class="small muted">Desconto na venda inteira <span style="opacity:.8">(casos excepcionais)</span></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+            <div class="gper" id="cafeDescTipoSel" style="margin:0;gap:6px;flex:0 0 auto">
+              <button type="button" class="on" data-tipo="pct" style="flex:0 0 auto;padding:8px 14px">%</button>
+              <button type="button" data-tipo="rs" style="flex:0 0 auto;padding:8px 14px">R$</button>
+            </div>
+            <input type="number" min="0" id="cafeDescVal" placeholder="0" oninput="cafeDescInput(this.value)" style="width:90px;text-align:center;padding:8px;border:1px solid var(--line);border-radius:10px" />
+            <span class="small muted" id="cafeDescHint"></span>
+          </div>
+        </div>
         <div id="cafeResumo" class="small" style="margin-top:10px"></div>
         <button class="btn" id="btnRegistrarCafe" type="button" style="margin-top:12px;width:auto">✓ Registrar venda</button>
       </div>
@@ -1553,7 +1564,19 @@ function renderCafePainel(){
 let cafeVend = {}; // id -> {q, forma} — guarda o que foi digitado (persiste ao filtrar/atualizar)
 function cafeVendInput(id,val){ if(!cafeVend[id]) cafeVend[id]={forma:"dinheiro"}; const q=Math.floor(Number(val||0)); cafeVend[id].q=q>0?q:0; atualizaCafeResumo(); }
 function cafeVendForma(id,val){ if(!cafeVend[id]) cafeVend[id]={q:0}; cafeVend[id].forma=val; atualizaCafeResumo(); }
-function cafeVendDesc(id,val){ if(!cafeVend[id]) cafeVend[id]={q:0,forma:"dinheiro"}; let d=Math.floor(Number(val||0)); if(isNaN(d)||d<0)d=0; if(d>100)d=100; cafeVend[id].desc=d; atualizaCafeResumo(); }
+// ---- Desconto da venda inteira (café) ----
+let cafeDesc = {tipo:"pct", val:0}; // tipo: "pct" (%) ou "rs" (R$)
+function cafeDescInput(val){ let d=Number(val||0); if(isNaN(d)||d<0)d=0; cafeDesc.val=d; atualizaCafeResumo(); }
+function cafeDescTipo(t){ cafeDesc.tipo = t==="rs"?"rs":"pct";
+  document.querySelectorAll("#cafeDescTipoSel button").forEach(b=>b.classList.toggle("on", b.dataset.tipo===cafeDesc.tipo));
+  atualizaCafeResumo(); }
+// quanto de desconto em R$, dado o total bruto da venda
+function cafeDescTotal(bruto){ let d=Number(cafeDesc.val||0); if(isNaN(d)||d<0)d=0;
+  if(cafeDesc.tipo==="rs") return Math.min(d, bruto);
+  if(d>100)d=100; return bruto*d/100; }
+function cafeDescReset(){ cafeDesc={tipo:"pct",val:0};
+  const dv=el("cafeDescVal"); if(dv) dv.value="";
+  document.querySelectorAll("#cafeDescTipoSel button").forEach(b=>b.classList.toggle("on", b.dataset.tipo==="pct")); }
 function renderCafePlanilha(){
   const box=el("cafePlanilha"); if(!box) return;
   const btn=el("btnRegistrarCafe"); const busca=el("cafePlanilhaBusca");
@@ -1570,38 +1593,45 @@ function renderCafePlanilha(){
   const q=norm(((busca&&busca.value)||"")).trim();
   const vis = q ? ids.filter(id=>norm(cafeNome(id)).includes(q)) : ids;
   const op=(id,val,lab)=>`<option value="${val}"${((cafeVend[id]&&cafeVend[id].forma)||"dinheiro")===val?" selected":""}>${lab}</option>`;
-  const GRID="display:grid;grid-template-columns:auto 1fr 44px 80px 46px;gap:7px;align-items:center";
-  const head=`<div class="small muted" style="${GRID};padding:0 0 4px"><span style="width:40px"></span><span>Peça</span><span style="text-align:center">qtd</span><span style="text-align:center">forma</span><span style="text-align:center">% desc</span></div>`;
+  const GRID="display:grid;grid-template-columns:auto 1fr 54px 104px;gap:7px;align-items:center";
+  const head=`<div class="small muted" style="${GRID};padding:0 0 4px"><span style="width:40px"></span><span>Peça</span><span style="text-align:center">qtd</span><span style="text-align:center">forma</span></div>`;
   box.innerHTML = vis.length ? (head + vis.map(id=>{
     const p=PRODUTOS.find(x=>x.id===id)||{id};
     const qv=(cafeVend[id]&&cafeVend[id].q>0)?cafeVend[id].q:"";
-    const dv=(cafeVend[id]&&cafeVend[id].desc>0)?cafeVend[id].desc:"";
     return `<div class="cprow" style="${GRID};padding:7px 0;border-bottom:1px solid var(--line)">
       ${thumb(p)}
       <div><div>${gesc(cafeNome(id))}</div><div class="small muted">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café${CAFE_MODE?"":` · <a href="#" onclick="cafeTirarConfirm('${id}');return false">tirar</a>`}</div></div>
       <input type="number" min="0" max="${CAFE[id].qtd}" class="cpv" data-id="${id}" value="${qv}" placeholder="0" oninput="cafeVendInput('${id}',this.value)" style="width:100%;text-align:center">
       <select class="cpf" data-id="${id}" onchange="cafeVendForma('${id}',this.value)" style="width:100%">${op(id,"dinheiro","Dinheiro")+op(id,"pix","Pix")+op(id,"credito","Crédito")+op(id,"debito","Débito")}</select>
-      <input type="number" min="0" max="100" class="cpd" data-id="${id}" value="${dv}" placeholder="%" title="Desconto %" oninput="cafeVendDesc('${id}',this.value)" style="width:100%;text-align:center">
     </div>`;
   }).join("")) : `<p class="small muted">Nenhuma peça encontrada.</p>`;
   atualizaCafeResumo();
 }
 function atualizaCafeResumo(){
   const box=el("cafeResumo"); if(!box) return;
-  let valor=0,taxa=0,cafe=0,liq=0,n=0,descTot=0;
+  // junta as peças vendidas e soma o total bruto (sem desconto)
+  const itens=[]; let bruto=0, n=0;
   cafeIdsOrdenados().forEach(id=>{
     const cur=cafeVend[id]; if(!cur||!(cur.q>0)) return;
     const emCafe=CAFE[id]?CAFE[id].qtd:0; const q=Math.min(cur.q,emCafe); if(q<=0) return;
-    const forma=cur.forma||"dinheiro";
-    let d=Number(cur.desc||0); if(isNaN(d)||d<0)d=0; if(d>100)d=100;
-    const bruto=cafePreco(id)*q, descR=bruto*d/100, v=bruto-descR;
-    const t=v*taxaForma(forma), rec=v-t, c=rec*CAFE_PCT, l=rec-c;
-    valor+=v;taxa+=t;cafe+=c;liq+=l;n+=q;descTot+=descR;
+    const b=cafePreco(id)*q;
+    itens.push({forma:cur.forma||"dinheiro", bruto:b});
+    bruto+=b; n+=q;
   });
+  const dbox=el("cafeDescBox"); if(dbox) dbox.style.display = n>0 ? "" : "none";
+  const hint=el("cafeDescHint"); if(hint) hint.textContent = cafeDesc.tipo==="pct" ? "% sobre o total" : "R$ no total";
   if(n===0){ box.innerHTML=`<span class="muted">Preencha as quantidades vendidas para ver o resumo da venda.</span>`; return; }
+  const descTot=cafeDescTotal(bruto);
+  // o desconto é da venda inteira; distribuo proporcional p/ a taxa de cada forma sair certa
+  let valor=0,taxa=0,cafe=0,liq=0;
+  itens.forEach(it=>{
+    const parte = bruto>0 ? descTot*(it.bruto/bruto) : 0;
+    const v=it.bruto-parte, t=v*taxaForma(it.forma), rec=v-t, c=rec*CAFE_PCT, l=rec-c;
+    valor+=v;taxa+=t;cafe+=c;liq+=l;
+  });
   box.innerHTML = `<div style="background:var(--paper-dk,#f3efe6);border-radius:8px;padding:8px 10px">
     <div class="item"><span>Peças</span><span><b>${n}</b></span></div>
-    ${descTot>0?`<div class="item" style="color:#9c2b2b"><span>Desconto dado</span><span>− ${BRL(descTot)}</span></div>`:""}
+    ${descTot>0?`<div class="item"><span>Subtotal</span><span>${BRL(bruto)}</span></div><div class="item" style="color:#9c2b2b"><span>Desconto${cafeDesc.tipo==="pct"?` (${Math.min(Number(cafeDesc.val||0),100)}%)`:""}</span><span>− ${BRL(descTot)}</span></div>`:""}
     <div class="item"><span>Valor da venda</span><span>${BRL(valor)}</span></div>
     ${taxa>0?`<div class="item"><span>Taxa de cartão</span><span>− ${BRL(taxa)}</span></div>`:""}
     <div class="item"><span>Café (20%)</span><span>− ${BRL(cafe)}</span></div>
@@ -1609,23 +1639,30 @@ function atualizaCafeResumo(){
   </div>`;
 }
 async function registrarVendasCafe(){
-  const linhas=[];
+  const linhas=[]; let bruto=0;
   cafeIdsOrdenados().forEach(id=>{
     const cur=cafeVend[id]; if(!cur||!(cur.q>0)) return;
     const emCafe=CAFE[id]?CAFE[id].qtd:0; const q=Math.min(cur.q,emCafe); if(q<=0) return;
-    let d=Number(cur.desc||0); if(isNaN(d)||d<0)d=0; if(d>100)d=100;
-    linhas.push({id, q, forma:cur.forma||"dinheiro", desc:d});
+    const b=cafePreco(id)*q;
+    linhas.push({id, q, forma:cur.forma||"dinheiro", bruto:b});
+    bruto+=b;
   });
   if(!linhas.length){ toast("Preencha a quantidade vendida"); return; }
-  const resumo=linhas.map(l=>`• ${l.q}× ${cafeNome(l.id)} (${labelForma(l.forma)})`).join("\n");
+  const descTot=cafeDescTotal(bruto);
+  const descPct = (cafeDesc.tipo==="pct") ? Math.min(Number(cafeDesc.val||0),100) : (bruto>0?descTot/bruto*100:0);
+  let resumo=linhas.map(l=>`• ${l.q}× ${cafeNome(l.id)} (${labelForma(l.forma)})`).join("\n");
+  if(descTot>0) resumo+=`\n\nDesconto na venda: − ${BRL(descTot)}`;
   if(!confirm("Registrar estas vendas do café?\n\n"+resumo)) return;
   const btn=el("btnRegistrarCafe"); if(btn){ btn.disabled=true; btn.textContent="Registrando…"; }
   try{
     for(const l of linhas){
       const p=PRODUTOS.find(x=>x.id===l.id);
-      const pr=cafePreco(l.id), bruto=pr*l.q, valor=+(bruto*(1-(l.desc||0)/100)).toFixed(2), taxa=valor*taxaForma(l.forma);
+      const parte = bruto>0 ? descTot*(l.bruto/bruto) : 0;
+      const valor=+(l.bruto-parte).toFixed(2), taxa=valor*taxaForma(l.forma);
       const receb=valor-taxa, liq=receb-receb*CAFE_PCT;
-      const notas=["Café", labelForma(l.forma)]; if(l.desc>0) notas.push("desc "+l.desc+"%"); notas.push("café 20%","líq "+BRL(liq));
+      const notas=["Café", labelForma(l.forma)];
+      if(parte>0.001) notas.push(cafeDesc.tipo==="pct" ? ("desc "+Math.round(descPct)+"%") : ("desc "+BRL(parte)));
+      notas.push("café 20%","líq "+BRL(liq));
       const row={ produto_id:l.id, produto_nome:cafeNome(l.id), quantidade:l.q, canal:"cafe",
         valor:+valor.toFixed(2), custo:(p&&p.custo!=null)?+(Number(p.custo)*l.q).toFixed(2):null, obs:notas.join(" · ") };
       const {error}=await sb.from("vendas").insert([row]);
@@ -1633,13 +1670,14 @@ async function registrarVendasCafe(){
       if(p){ const novo=Math.max(0,Number(p.estoque||0)-l.q); await sb.from("produtos").update({estoque:novo}).eq("id",l.id); p.estoque=novo; }
       await cafeTira(l.id, l.q);
     }
-    cafeVend={}; if(el("cafePlanilhaBusca")) el("cafePlanilhaBusca").value="";
+    cafeVend={}; cafeDescReset(); if(el("cafePlanilhaBusca")) el("cafePlanilhaBusca").value="";
     toast("Vendas do café registradas ☕");
     await carregar();
   }finally{ if(btn){ btn.disabled=false; btn.textContent="✓ Registrar vendas"; } }
 }
 if(el("btnRegistrarCafe")) el("btnRegistrarCafe").addEventListener("click", registrarVendasCafe);
 if(el("cafePlanilhaBusca")) el("cafePlanilhaBusca").addEventListener("input", renderCafePlanilha);
+document.querySelectorAll("#cafeDescTipoSel button").forEach(b=> b.addEventListener("click", ()=> cafeDescTipo(b.dataset.tipo)));
 document.querySelectorAll("#cafePeriodoSel button").forEach(b=> b.addEventListener("click", ()=>{ cafePeriodo=b.dataset.per; document.querySelectorAll("#cafePeriodoSel button").forEach(x=>x.classList.toggle("on",x===b)); renderCafeHistoricoVendas(); }));
 function cafeIdsOrdenados(){ return Object.keys(CAFE).filter(id=>CAFE[id].qtd>0).sort((a,b)=>(ORDEM_SITE[a]??9999)-(ORDEM_SITE[b]??9999)); }
 function copiarCafe(){
