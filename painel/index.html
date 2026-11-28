@@ -125,7 +125,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v145 · café: histórico por dia + resumo hoje/semana/a acertar</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v146 · café: coluna de desconto (%) no Registrar venda</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1553,6 +1553,7 @@ function renderCafePainel(){
 let cafeVend = {}; // id -> {q, forma} — guarda o que foi digitado (persiste ao filtrar/atualizar)
 function cafeVendInput(id,val){ if(!cafeVend[id]) cafeVend[id]={forma:"dinheiro"}; const q=Math.floor(Number(val||0)); cafeVend[id].q=q>0?q:0; atualizaCafeResumo(); }
 function cafeVendForma(id,val){ if(!cafeVend[id]) cafeVend[id]={q:0}; cafeVend[id].forma=val; atualizaCafeResumo(); }
+function cafeVendDesc(id,val){ if(!cafeVend[id]) cafeVend[id]={q:0,forma:"dinheiro"}; let d=Math.floor(Number(val||0)); if(isNaN(d)||d<0)d=0; if(d>100)d=100; cafeVend[id].desc=d; atualizaCafeResumo(); }
 function renderCafePlanilha(){
   const box=el("cafePlanilha"); if(!box) return;
   const btn=el("btnRegistrarCafe"); const busca=el("cafePlanilhaBusca");
@@ -1569,31 +1570,38 @@ function renderCafePlanilha(){
   const q=norm(((busca&&busca.value)||"")).trim();
   const vis = q ? ids.filter(id=>norm(cafeNome(id)).includes(q)) : ids;
   const op=(id,val,lab)=>`<option value="${val}"${((cafeVend[id]&&cafeVend[id].forma)||"dinheiro")===val?" selected":""}>${lab}</option>`;
-  box.innerHTML = vis.length ? vis.map(id=>{
+  const GRID="display:grid;grid-template-columns:auto 1fr 44px 80px 46px;gap:7px;align-items:center";
+  const head=`<div class="small muted" style="${GRID};padding:0 0 4px"><span style="width:40px"></span><span>Peça</span><span style="text-align:center">qtd</span><span style="text-align:center">forma</span><span style="text-align:center">% desc</span></div>`;
+  box.innerHTML = vis.length ? (head + vis.map(id=>{
     const p=PRODUTOS.find(x=>x.id===id)||{id};
     const qv=(cafeVend[id]&&cafeVend[id].q>0)?cafeVend[id].q:"";
-    return `<div class="cprow" style="display:grid;grid-template-columns:auto 1fr 56px 104px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">
+    const dv=(cafeVend[id]&&cafeVend[id].desc>0)?cafeVend[id].desc:"";
+    return `<div class="cprow" style="${GRID};padding:7px 0;border-bottom:1px solid var(--line)">
       ${thumb(p)}
       <div><div>${gesc(cafeNome(id))}</div><div class="small muted">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café${CAFE_MODE?"":` · <a href="#" onclick="cafeTirarConfirm('${id}');return false">tirar</a>`}</div></div>
       <input type="number" min="0" max="${CAFE[id].qtd}" class="cpv" data-id="${id}" value="${qv}" placeholder="0" oninput="cafeVendInput('${id}',this.value)" style="width:100%;text-align:center">
       <select class="cpf" data-id="${id}" onchange="cafeVendForma('${id}',this.value)" style="width:100%">${op(id,"dinheiro","Dinheiro")+op(id,"pix","Pix")+op(id,"credito","Crédito")+op(id,"debito","Débito")}</select>
+      <input type="number" min="0" max="100" class="cpd" data-id="${id}" value="${dv}" placeholder="%" title="Desconto %" oninput="cafeVendDesc('${id}',this.value)" style="width:100%;text-align:center">
     </div>`;
-  }).join("") : `<p class="small muted">Nenhuma peça encontrada.</p>`;
+  }).join("")) : `<p class="small muted">Nenhuma peça encontrada.</p>`;
   atualizaCafeResumo();
 }
 function atualizaCafeResumo(){
   const box=el("cafeResumo"); if(!box) return;
-  let valor=0,taxa=0,cafe=0,liq=0,n=0;
+  let valor=0,taxa=0,cafe=0,liq=0,n=0,descTot=0;
   cafeIdsOrdenados().forEach(id=>{
     const cur=cafeVend[id]; if(!cur||!(cur.q>0)) return;
     const emCafe=CAFE[id]?CAFE[id].qtd:0; const q=Math.min(cur.q,emCafe); if(q<=0) return;
     const forma=cur.forma||"dinheiro";
-    const v=cafePreco(id)*q, t=v*taxaForma(forma), rec=v-t, c=rec*CAFE_PCT, l=rec-c;
-    valor+=v;taxa+=t;cafe+=c;liq+=l;n+=q;
+    let d=Number(cur.desc||0); if(isNaN(d)||d<0)d=0; if(d>100)d=100;
+    const bruto=cafePreco(id)*q, descR=bruto*d/100, v=bruto-descR;
+    const t=v*taxaForma(forma), rec=v-t, c=rec*CAFE_PCT, l=rec-c;
+    valor+=v;taxa+=t;cafe+=c;liq+=l;n+=q;descTot+=descR;
   });
   if(n===0){ box.innerHTML=`<span class="muted">Preencha as quantidades vendidas para ver o resumo da venda.</span>`; return; }
   box.innerHTML = `<div style="background:var(--paper-dk,#f3efe6);border-radius:8px;padding:8px 10px">
     <div class="item"><span>Peças</span><span><b>${n}</b></span></div>
+    ${descTot>0?`<div class="item" style="color:#9c2b2b"><span>Desconto dado</span><span>− ${BRL(descTot)}</span></div>`:""}
     <div class="item"><span>Valor da venda</span><span>${BRL(valor)}</span></div>
     ${taxa>0?`<div class="item"><span>Taxa de cartão</span><span>− ${BRL(taxa)}</span></div>`:""}
     <div class="item"><span>Café (20%)</span><span>− ${BRL(cafe)}</span></div>
@@ -1605,7 +1613,8 @@ async function registrarVendasCafe(){
   cafeIdsOrdenados().forEach(id=>{
     const cur=cafeVend[id]; if(!cur||!(cur.q>0)) return;
     const emCafe=CAFE[id]?CAFE[id].qtd:0; const q=Math.min(cur.q,emCafe); if(q<=0) return;
-    linhas.push({id, q, forma:cur.forma||"dinheiro"});
+    let d=Number(cur.desc||0); if(isNaN(d)||d<0)d=0; if(d>100)d=100;
+    linhas.push({id, q, forma:cur.forma||"dinheiro", desc:d});
   });
   if(!linhas.length){ toast("Preencha a quantidade vendida"); return; }
   const resumo=linhas.map(l=>`• ${l.q}× ${cafeNome(l.id)} (${labelForma(l.forma)})`).join("\n");
@@ -1614,9 +1623,9 @@ async function registrarVendasCafe(){
   try{
     for(const l of linhas){
       const p=PRODUTOS.find(x=>x.id===l.id);
-      const pr=cafePreco(l.id), valor=pr*l.q, taxa=valor*taxaForma(l.forma);
+      const pr=cafePreco(l.id), bruto=pr*l.q, valor=+(bruto*(1-(l.desc||0)/100)).toFixed(2), taxa=valor*taxaForma(l.forma);
       const receb=valor-taxa, liq=receb-receb*CAFE_PCT;
-      const notas=["Café", labelForma(l.forma), "café 20%", "líq "+BRL(liq)];
+      const notas=["Café", labelForma(l.forma)]; if(l.desc>0) notas.push("desc "+l.desc+"%"); notas.push("café 20%","líq "+BRL(liq));
       const row={ produto_id:l.id, produto_nome:cafeNome(l.id), quantidade:l.q, canal:"cafe",
         valor:+valor.toFixed(2), custo:(p&&p.custo!=null)?+(Number(p.custo)*l.q).toFixed(2):null, obs:notas.join(" · ") };
       const {error}=await sb.from("vendas").insert([row]);
