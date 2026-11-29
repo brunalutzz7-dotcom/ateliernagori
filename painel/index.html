@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v152 · vendas: canal Feira no lugar de Loja física</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v153 · vendas: botão Exportar vendas (CSV) + canal Feira</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -283,7 +283,7 @@
         </form>
       </div>
       <div class="card">
-        <h2>Últimas vendas</h2>
+        <h2>Últimas vendas <button class="btn sec mini" id="btnExportVendas" type="button" style="width:auto;float:right">⤓ Exportar (CSV)</button></h2>
         <div id="listaVendas" class="small muted">—</div>
       </div>
     </section>
@@ -1777,6 +1777,24 @@ function exportarCafeCSV(){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
   toast("Planilha exportada! 📊");
 }
+// ---- Exportar TODAS as vendas em CSV (pra conferência / correção) ----
+function exportarVendasCSV(){
+  const vendas=(VENDAS||[]).slice().sort((a,b)=>new Date(a.criado_em)-new Date(b.criado_em));
+  if(!vendas.length){ toast("Nenhuma venda registrada"); return; }
+  const dec=n=>Number(n||0).toFixed(2).replace(".",",");
+  const esc=s=>{ s=String(s==null?"":s); return /[;"\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+  const dh=dt=>{ try{ return new Date(dt).toLocaleString("pt-BR"); }catch(e){ return ""; } };
+  const linhas=[["id","data e hora","produto","qtd","canal","valor (R$)","custo (R$)","frete (R$)","repasse (R$)","obs"]];
+  vendas.forEach(v=>{ linhas.push([ v.id!=null?v.id:"", dh(v.criado_em), v.produto_nome||v.produto_id||"", Number(v.quantidade||1), v.canal||"", dec(v.valor), v.custo==null?"":dec(v.custo), dec(v.frete), dec(v.frete_repasse), v.obs||"" ]); });
+  const csv="﻿"+linhas.map(r=>r.map(esc).join(";")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=`vendas-atelier-nagori-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Vendas exportadas! 📊");
+}
+if(el("btnExportVendas")) el("btnExportVendas").addEventListener("click", exportarVendasCSV);
 // ---- Exportar planilha de VENDAS do café em .xlsx (Excel) com fotos embutidas ----
 function loadExcelJS(){
   if(window.ExcelJS) return Promise.resolve(window.ExcelJS);
