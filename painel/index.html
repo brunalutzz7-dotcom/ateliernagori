@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v159 · compras: o Kokedama era 1 pedido só (nº 02, 03/11) + frete</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v160 · finanças: frete dos pedidos de suporte conta como custo</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -2021,7 +2021,9 @@ function renderFinanceiro(){
     if(p.categoria==="Suportes"){ suportesInv += qtyEver*Number(p.custo||0); }
     else { const d=getDetalhe(p.id)||{}; suportesInv+=0; plantasInv += qtyEver*Number(d.planta||0); }
   });
-  const totalInvest=despCompras+plantasInv+suportesInv;
+  // frete pago pra receber os pedidos de suporte (material) — conta como custo
+  const freteSuporte=PEDIDOS_SUPORTE.reduce((a,p)=>a+Number(p.frete||0),0);
+  const totalInvest=despCompras+plantasInv+suportesInv+freteSuporte;
   const fatTotal=VENDAS.reduce((a,v)=>a+Number(v.valor||0),0);
   const fixoMes=CONTAS_FIXAS.reduce((a,c)=>a+Number(c.valor||0),0);
   el("fInvestTotal").textContent=centBRL(totalInvest);
@@ -2033,7 +2035,8 @@ function renderFinanceiro(){
   const porCat={}; COMPRAS.forEach(c=>{ if(c.categoria==="suporte") return; const k=c.categoria||"outro"; porCat[k]=(porCat[k]||0)+compValor(c); });
   if(plantasInv>0) porCat["__plantas"]=plantasInv;
   if(suportesInv>0) porCat["__suportes"]=suportesInv;
-  const LBL={...CAT_LABEL, __plantas:"🌿 Plantas (kokedamas)", __suportes:"🧷 Suportes"};
+  if(freteSuporte>0) porCat["__fretesup"]=freteSuporte;
+  const LBL={...CAT_LABEL, __plantas:"🌿 Plantas (kokedamas)", __suportes:"🧷 Suportes", __fretesup:"🚚 Frete de suportes"};
   const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
   el("fPorCategoria").innerHTML = cats.length ? cats.map(([k,v])=>{
     const pct=totalInvest>0?Math.round(v/totalInvest*100):0;
@@ -2087,7 +2090,7 @@ function renderFinanceiro(){
     VENDAS.forEach(v=>{ freteRec+=Number(v.frete||0); freteRep+=Number(v.frete_repasse||0); });
     const freteSobra=freteRec-freteRep;
     const temFrete=(freteRec>0||freteRep>0);
-    const resultado=margem-despOper+freteSobra-brindeCusto;
+    const resultado=margem-despOper+freteSobra-brindeCusto-freteSuporte;
     const custoVar=cmv+deducoes;
     const estoqueValor=PRODUTOS.reduce((a,p)=>a+Number(p.estoque||0)*Number(p.custo||0),0);
     const row=(l,v,o={})=>{
@@ -2107,6 +2110,7 @@ function renderFinanceiro(){
         + row('<span style="color:var(--terra)">(−) Repasse aos motoristas</span>', freteRep, {color:"var(--terra)"})
         ) : "")
       + (brindeCusto>0 ? row('<span style="color:var(--terra)">(−) Brindes e presentes (custo)</span>', brindeCusto, {color:"var(--terra)"}) : "")
+      + (freteSuporte>0 ? row('<span style="color:var(--terra)">(−) Frete de suportes (material)</span>', freteSuporte, {color:"var(--terra)"}) : "")
       + row("= Resultado líquido", resultado, {top:true, strong:true, color: resultado<0?"var(--terra)":"var(--moss)"})
       + `<div style="border-top:2px solid var(--line);margin-top:10px;padding-top:9px">`
       + row("Custo variável total (CMV + taxas)", custoVar)
