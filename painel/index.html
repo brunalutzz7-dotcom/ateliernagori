@@ -125,7 +125,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v150 · vendas: brinde/presente (R$ 0, mantém custo) + linha na DRE</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v151 · finanças: resuminho de brindes (peças e custo, mês/total)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -189,6 +189,11 @@
         <h2>📊 DRE · Resultado (acumulado)</h2>
         <p class="small muted" style="margin-top:-4px">Desde a abertura: o que entrou, o custo variável, a margem e o que sobrou de verdade.</p>
         <div id="fDre"></div>
+      </div>
+      <div class="card" id="brindeCard" style="display:none">
+        <h2>🎁 Brindes e presentes</h2>
+        <p class="small muted" style="margin-top:-4px">Peças que você tirou do ateliê pra dar de presente — pelo custo (o quanto investiu nelas).</p>
+        <div id="fBrindes"></div>
       </div>
       <div class="card">
         <h2>Custo fixo mensal</h2>
@@ -2080,6 +2085,28 @@ function renderFinanceiro(){
           + `</div>`
           + `<p class="small muted" style="margin-top:8px">Médias desde a abertura (${mes} ${mes>1?'meses':'mês'}). Faturamento, custos variáveis (plantas, materiais, embalagem, taxas) e estoque saem sozinhos das vendas e peças. Custos fixos vêm de “Custo fixo mensal” e marketing dos Patrocínios (aba Compras). O detalhamento completo está no DRE abaixo. 👇</p>`;
       }
+    }
+  }
+  // ===== Brindes e presentes (resuminho) =====
+  if(el("fBrindes")){
+    const brindes=VENDAS.filter(v=>v.canal==="brinde");
+    const card=el("brindeCard");
+    if(!brindes.length){ if(card) card.style.display="none"; el("fBrindes").innerHTML=""; }
+    else {
+      if(card) card.style.display="";
+      const mesB=brindes.filter(v=>(v.criado_em||"").slice(0,7)===ym);
+      const q=arr=>arr.reduce((a,v)=>a+Number(v.quantidade||1),0);
+      const c=arr=>arr.reduce((a,v)=>a+Number(v.custo||0),0);
+      const recentes=brindes.slice().sort((a,b)=>new Date(b.criado_em)-new Date(a.criado_em)).slice(0,6);
+      el("fBrindes").innerHTML =
+          `<div class="kpis" style="margin-top:6px">`
+        + `<div class="kpi"><div class="v">${q(mesB)}</div><div class="l">Peças este mês</div></div>`
+        + `<div class="kpi"><div class="v" style="color:#c0963f">${centBRL(c(mesB))}</div><div class="l">Custo este mês</div></div>`
+        + `<div class="kpi"><div class="v">${q(brindes)}</div><div class="l">Peças no total</div></div>`
+        + `<div class="kpi"><div class="v" style="color:#c0963f">${centBRL(c(brindes))}</div><div class="l">Custo total</div></div>`
+        + `</div>`
+        + `<div class="small muted" style="margin-top:10px;margin-bottom:2px">Últimos presentes:</div>`
+        + recentes.map(v=>`<div class="item"><span>${gesc(v.produto_nome||"Peça")}</span><span class="muted" style="white-space:nowrap">${(v.criado_em||"").slice(0,10).split("-").reverse().join("/")} · ${centBRL(v.custo||0)}</span></div>`).join("");
     }
   }
   renderFixas();
