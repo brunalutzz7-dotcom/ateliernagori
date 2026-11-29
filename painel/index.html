@@ -125,7 +125,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v148 · café: tela de concluir venda com desconto (% ou R$)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v149 · vendas: frete da entrega (cobrado/repasse) + sobra na DRE</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -254,6 +254,17 @@
             <option value="credito">Crédito · −2,75%</option>
             <option value="debito">Débito · −0,74%</option>
           </select>
+          <label>Frete da entrega (opcional)</label>
+          <div id="vFreteChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px">
+            <button type="button" class="btn mini sec" data-c="0" data-r="0">sem frete</button>
+            <button type="button" class="btn mini sec" data-c="15" data-r="13">15 → 13</button>
+            <button type="button" class="btn mini sec" data-c="20" data-r="16">20 → 16</button>
+            <button type="button" class="btn mini sec" data-c="25" data-r="23">25 → 23</button>
+          </div>
+          <div class="grid2">
+            <div><label class="small muted">Cobrado do cliente (R$)</label><input type="number" id="vFrete" min="0" step="0.01" inputmode="decimal" placeholder="0" /></div>
+            <div><label class="small muted">Repasse ao motorista (R$)</label><input type="number" id="vFreteRep" min="0" step="0.01" inputmode="decimal" placeholder="0" /></div>
+          </div>
           <label>Observação (opcional)</label>
           <input type="text" id="vObs" placeholder="cliente, base junto, etc." />
           <div style="height:12px"></div>
@@ -2009,7 +2020,12 @@ function renderFinanceiro(){
     const despFixas=fixoMes*nMeses;
     const despGerais=COMPRAS.filter(c=>DESP_OPER.has(c.categoria||"outro")).reduce((a,c)=>a+compValor(c),0);
     const despOper=despFixas+despGerais;
-    const resultado=margem-despOper;
+    // frete das entregas (repasse): pass-through — só a sobra entra no resultado
+    let freteRec=0, freteRep=0;
+    VENDAS.forEach(v=>{ freteRec+=Number(v.frete||0); freteRep+=Number(v.frete_repasse||0); });
+    const freteSobra=freteRec-freteRep;
+    const temFrete=(freteRec>0||freteRep>0);
+    const resultado=margem-despOper+freteSobra;
     const custoVar=cmv+deducoes;
     const estoqueValor=PRODUTOS.reduce((a,p)=>a+Number(p.estoque||0)*Number(p.custo||0),0);
     const row=(l,v,o={})=>{
@@ -2024,12 +2040,16 @@ function renderFinanceiro(){
       + row('<span style="color:var(--terra)">(−) Custo das peças vendidas (CMV)</span>', cmv, {color:"var(--terra)"})
       + row("= Margem de contribuição", margem, {top:true, strong:true, color:"var(--moss-deep)", extra:` <span class="muted" style="font-weight:400">· ${margemPct}%</span>`})
       + row(`<span style="color:var(--terra)">(−) Despesas operacionais</span> <span class="muted">(fixas ×${nMeses}m + overhead)</span>`, despOper, {color:"var(--terra)"})
+      + (temFrete ? (
+          row('<span style="color:var(--moss)">(+) Frete cobrado dos clientes</span>', freteRec, {color:"var(--moss)"})
+        + row('<span style="color:var(--terra)">(−) Repasse aos motoristas</span>', freteRep, {color:"var(--terra)"})
+        ) : "")
       + row("= Resultado líquido", resultado, {top:true, strong:true, color: resultado<0?"var(--terra)":"var(--moss)"})
       + `<div style="border-top:2px solid var(--line);margin-top:10px;padding-top:9px">`
       + row("Custo variável total (CMV + taxas)", custoVar)
       + row("💰 Valor parado em estoque", estoqueValor, {strong:true, color:"#c0963f"})
       + `</div>`
-      + `<p class="small muted" style="margin-top:9px">O CMV já inclui musgo, adubo, embalagem e mão de obra (custo cadastrado da peça) — por isso as Despesas aqui são só as operacionais (marketing, telefone, displays…), pra não contar duas vezes. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo. O gasto detalhado com insumos está em "Despesas por categoria".</p>`;
+      + `<p class="small muted" style="margin-top:9px">O CMV já inclui musgo, adubo, embalagem e mão de obra (custo cadastrado da peça) — por isso as Despesas aqui são só as operacionais (marketing, telefone, displays…), pra não contar duas vezes. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo. O gasto detalhado com insumos está em "Despesas por categoria".${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}</p>`;
     // ===== Veredito: "O Nagori compensa?" (usa os mesmos números do DRE) =====
     if(el("finVale")){
       const mes = nMeses>0?nMeses:1;
@@ -2321,12 +2341,31 @@ function renderItensVenda(){
   if(t.taxaCartao>0) h+=`<div class="item small muted"><span>Taxa cartão (−2,75%)</span><span>− ${BRL(t.taxaCartao)}</span></div>`;
   if(t.cafe>0) h+=`<div class="item small muted"><span>Café (−20%)</span><span>− ${BRL(t.cafe)}</span></div>`;
   if(t.temDeducao) h+=`<div class="item" style="font-weight:700;color:#1e7a44;border-top:1px solid var(--line);margin-top:2px;padding-top:6px"><span>Líquido Nagori</span><span>${BRL(t.liquido)}</span></div>`;
+  const fc=freteVenda();
+  if(fc.cobrado>0||fc.repasse>0){
+    h+=`<div class="item small muted" style="border-top:1px dashed var(--line);margin-top:4px;padding-top:6px"><span>🚚 Frete cobrado</span><span>${BRL(fc.cobrado)}</span></div>`;
+    h+=`<div class="item small muted"><span>↳ repasse motorista</span><span>− ${BRL(fc.repasse)}</span></div>`;
+    h+=`<div class="item" style="font-weight:600;color:${fc.sobra<0?'var(--terra)':'var(--moss)'}"><span>Sobra de frete</span><span>${BRL(fc.sobra)}</span></div>`;
+  }
   el("vResumo").innerHTML=h;
+}
+// frete da entrega: a cliente cobra do cliente e repassa (quase tudo) ao motorista
+function freteVenda(){
+  let c=Number((el("vFrete")&&el("vFrete").value)||0); if(isNaN(c)||c<0)c=0;
+  let r=Number((el("vFreteRep")&&el("vFreteRep").value)||0); if(isNaN(r)||r<0)r=0;
+  return {cobrado:c, repasse:r, sobra:c-r};
 }
 el("vAdd").addEventListener("click",addItemVenda);
 el("vPix").addEventListener("change",renderItensVenda);
 if(el("vCanal")) el("vCanal").addEventListener("change",renderItensVenda);
 if(el("vPgto")) el("vPgto").addEventListener("change",renderItensVenda);
+if(el("vFrete")) el("vFrete").addEventListener("input",renderItensVenda);
+if(el("vFreteRep")) el("vFreteRep").addEventListener("input",renderItensVenda);
+document.querySelectorAll("#vFreteChips button").forEach(b=> b.addEventListener("click",()=>{
+  if(el("vFrete")) el("vFrete").value = b.dataset.c>0?b.dataset.c:"";
+  if(el("vFreteRep")) el("vFreteRep").value = b.dataset.r>0?b.dataset.r:"";
+  renderItensVenda();
+}));
 
 el("vendaForm").addEventListener("submit", async (e)=>{
   e.preventDefault(); el("vendaErr").classList.add("hidden");
@@ -2338,7 +2377,8 @@ el("vendaForm").addEventListener("submit", async (e)=>{
   const cartaoFee = taxaForma(pgto);
   const cafePct = canal==="cafe"?CAFE_PCT:0;
   const obsBase=el("vObs").value.trim();
-  const rows=itensVenda.map(it=>{
+  const fc=freteVenda();
+  const rows=itensVenda.map((it,i)=>{
     const valorItem=+(Number(it.valor||0)*fator).toFixed(2);           // valor pago pelo cliente
     const recebidoItem=valorItem*(1-cartaoFee);                        // após maquininha
     const liquidoItem=+(recebidoItem*(1-cafePct)).toFixed(2);          // líquido Nagori
@@ -2347,13 +2387,19 @@ el("vendaForm").addEventListener("submit", async (e)=>{
     if(pixOn) notas.push("desc. 5%");
     if(cafePct) notas.push("Café −20%");
     if(cartaoFee||cafePct) notas.push("líq "+BRL(liquidoItem));
+    // o frete é da entrega inteira → fica só na 1ª peça (não multiplica)
+    if(i===0 && (fc.cobrado>0||fc.repasse>0)) notas.push(`frete ${BRL(fc.cobrado)} (repasse ${BRL(fc.repasse)})`);
     if(obsBase) notas.push(obsBase);
-    return {
+    const row={
       produto_id:it.id, produto_nome:it.nome, quantidade:it.qtd, canal,
       valor:valorItem,
       custo: it.custoUnit!=null ? +(it.custoUnit*it.qtd).toFixed(2) : null,
       obs: notas.join(" · ")||null
     };
+    // só manda as colunas de frete quando há frete (assim vendas sem frete não
+    // quebram caso o SQL de frete ainda não tenha sido rodado no Supabase)
+    if(fc.cobrado>0||fc.repasse>0){ row.frete = i===0?+fc.cobrado.toFixed(2):0; row.frete_repasse = i===0?+fc.repasse.toFixed(2):0; }
+    return row;
   });
   const {error}=await sb.from("vendas").insert(rows);
   if(error){ el("vendaErr").textContent="Erro ao salvar: "+error.message; el("vendaErr").classList.remove("hidden"); return; }
@@ -2370,6 +2416,7 @@ el("vendaForm").addEventListener("submit", async (e)=>{
   itensVenda=[];
   el("vObs").value=""; el("vQtd").value="1"; el("vPix").checked=false;
   if(el("vPgto")) el("vPgto").value="dinheiro";
+  if(el("vFrete")) el("vFrete").value=""; if(el("vFreteRep")) el("vFreteRep").value="";
   el("vBusca").value=""; el("vProduto").value="";
   renderItensVenda();
   toast(rows.length>1?`Venda registrada (${rows.length} peças) ✓`:"Venda registrada ✓");
