@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v153 · vendas: botão Exportar vendas (CSV) + canal Feira</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v154 · compras: categoria Suportes/Bases (histórico, sem contar 2x)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -364,6 +364,7 @@
                 <option value="linha-tags">Linha p/ amarrar tags (rende X peças)</option>
                 <option value="enfeite-natal">🎄 Enfeite de Natal (só total)</option>
                 <option value="planta">🌿 Planta</option>
+                <option value="suporte">🧷 Suporte / Base</option>
                 <option value="patrocinio">📣 Patrocínio / Instagram</option>
                 <option value="telefone">📱 Telefone / conta mensal</option>
                 <option value="displays">🪧 Displays / expositor de preços</option>
@@ -869,7 +870,7 @@ el("btnExportar").addEventListener("click", exportarDados);
 
 // ---------- COMPRAS DE INSUMOS ----------
 let COMPRAS=[];
-const CAT_LABEL={musgo:"Musgo",embalagem:"Embalagem (kit)",adubo:"Adubo folhagem",substrato:"Substrato folhagem","adubo-bonsai":"Adubo bonsai","substrato-bonsai":"Substrato bonsai","linha-kokedama":"Linha kokedama","linha-tags":"Linha tags","enfeite-natal":"🎄 Enfeite de Natal",planta:"🌿 Planta",patrocinio:"📣 Patrocínio / Instagram",telefone:"📱 Telefone / conta","displays":"🪧 Displays / expositor",papelaria:"🖨️ Papelaria",banners:"🖼️ Banners","porta-adubo":"🪴 Porta adubo (bonsai)",outro:"Outro"};
+const CAT_LABEL={musgo:"Musgo",embalagem:"Embalagem (kit)",adubo:"Adubo folhagem",substrato:"Substrato folhagem","adubo-bonsai":"Adubo bonsai","substrato-bonsai":"Substrato bonsai","linha-kokedama":"Linha kokedama","linha-tags":"Linha tags","enfeite-natal":"🎄 Enfeite de Natal",planta:"🌿 Planta",suporte:"🧷 Suporte / Base",patrocinio:"📣 Patrocínio / Instagram",telefone:"📱 Telefone / conta","displays":"🪧 Displays / expositor",papelaria:"🖨️ Papelaria",banners:"🖼️ Banners","porta-adubo":"🪴 Porta adubo (bonsai)",outro:"Outro"};
 const CAT_GRAMA=new Set(["musgo","adubo","substrato","adubo-bonsai","substrato-bonsai"]); // usam gramas do pacote
 const CAT_RECEITA=new Set(["adubo-bonsai","substrato-bonsai"]);                    // usam g por médio/grande
 function loadCompras(){ try{ COMPRAS=JSON.parse(localStorage.getItem("comprasAN")||"[]")||[]; }catch(e){ COMPRAS=[]; } }
@@ -1977,7 +1978,8 @@ function renderFinanceiro(){
   loadCompras(); loadFixas();
   const now=new Date(), ym=now.toISOString().slice(0,7);
   const compValor=c=>Number(c.valor||0);
-  const despCompras=COMPRAS.reduce((a,c)=>a+compValor(c),0);
+  // "suporte" é só registro/histórico — o custo dos suportes já entra via custo×estoque (suportesInv), então fica fora dos totais pra não contar 2x
+  const despCompras=COMPRAS.filter(c=>c.categoria!=="suporte").reduce((a,c)=>a+compValor(c),0);
   // investido automático em plantas/suportes = (estoque + já vendidos) × custo unitário
   //  · suportes: o custo do suporte  · kokedamas: só o valor da planta (insumos já vêm de Compras)
   const vendidasQty={}; VENDAS.forEach(v=>{ if(v.produto_id) vendidasQty[v.produto_id]=(vendidasQty[v.produto_id]||0)+Number(v.quantidade||1); });
@@ -1997,7 +1999,7 @@ function renderFinanceiro(){
   const res=fatTotal-totalInvest; const rEl=el("fResultado");
   rEl.textContent=centBRL(res); rEl.style.color = res<0 ? "var(--terra)" : "var(--moss)";
   // por categoria (compras + plantas + suportes, calculados)
-  const porCat={}; COMPRAS.forEach(c=>{ const k=c.categoria||"outro"; porCat[k]=(porCat[k]||0)+compValor(c); });
+  const porCat={}; COMPRAS.forEach(c=>{ if(c.categoria==="suporte") return; const k=c.categoria||"outro"; porCat[k]=(porCat[k]||0)+compValor(c); });
   if(plantasInv>0) porCat["__plantas"]=plantasInv;
   if(suportesInv>0) porCat["__suportes"]=suportesInv;
   const LBL={...CAT_LABEL, __plantas:"🌿 Plantas (kokedamas)", __suportes:"🧷 Suportes"};
@@ -2009,7 +2011,7 @@ function renderFinanceiro(){
   // por mês (últimos 6)
   const meses=[]; for(let i=5;i>=0;i--){ const d=new Date(now.getFullYear(),now.getMonth()-i,1); meses.push(d.toISOString().slice(0,7)); }
   const invByM={}, fatByM={};
-  COMPRAS.forEach(c=>{ const k=(c.data||"").slice(0,7); if(k) invByM[k]=(invByM[k]||0)+compValor(c); });
+  COMPRAS.forEach(c=>{ if(c.categoria==="suporte") return; const k=(c.data||"").slice(0,7); if(k) invByM[k]=(invByM[k]||0)+compValor(c); });
   VENDAS.forEach(v=>{ const k=(v.criado_em||"").slice(0,7); if(k) fatByM[k]=(fatByM[k]||0)+Number(v.valor||0); });
   const maxM=Math.max(1,...meses.map(k=>Math.max(invByM[k]||0,fatByM[k]||0)));
   el("fPorMes").innerHTML = meses.map(k=>{
