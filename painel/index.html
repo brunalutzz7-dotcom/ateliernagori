@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v157 · compras: corrige nº do pedido Mobili (1312 → 1326)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v158 · compras: pedido o Kokedama nº 02 (histórico; estoque a confirmar)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -882,6 +882,15 @@ const CAT_LABEL={musgo:"Musgo",embalagem:"Embalagem (kit)",adubo:"Adubo folhagem
 const PEDIDOS_SUPORTE=[
   { id:"pedido-mobili-1312", numero:"1326", data:"2026-10-14", fornecedor:"Mobili", itens:{ "suporte-madeira-aro":17, "suporte-madeira-aro-escura":14 } },
   { id:"pedido-colunas-aros-20261109", numero:"01", data:"2026-11-09", fornecedor:"o Kokedama", itens:{ "suporte-coluna-preta-80":2, "suporte-coluna-bronze-80":2, "suporte-coluna-dourada-80":1, "suporte-aros-dourado":2, "suporte-aros-preto":2, "suporte-aros-cobre":2 } },
+  // nº 02 — registrado só pra histórico; baixa no estoque pendente de confirmação (ver chat)
+  { id:"pedido-okokedama-02", numero:"02", data:"2026-11-03", fornecedor:"o Kokedama", frete:90, freteObs:"VIA BUSLOG", linhas:[
+    { nome:"Retangular 15x15x80 barra quadrada SEM base madeira · Metalon Preto", qtd:2 },
+    { nome:"Retangular 15x15x80 barra quadrada SEM base madeira · Metalon Bronze", qtd:2 },
+    { nome:"Retangular 15x15x80 barra quadrada SEM base madeira · Metalon Dourado", qtd:1 },
+    { nome:"One base redonda com alça - Modelo 01 · Metal liso Dourado", qtd:2 },
+    { nome:"One base redonda com alça - Modelo 01 · Metal liso Bronze", qtd:2 },
+    { nome:"One base redonda com alça - Modelo 01 · Metal liso Preto", qtd:2 },
+  ] },
 ];
 const CAT_GRAMA=new Set(["musgo","adubo","substrato","adubo-bonsai","substrato-bonsai"]); // usam gramas do pacote
 const CAT_RECEITA=new Set(["adubo-bonsai","substrato-bonsai"]);                    // usam g por médio/grande
@@ -1250,6 +1259,7 @@ async function carregar(){
     const feitos=new Set(JSON.parse(localStorage.getItem("restockAN")||"[]"));
     const ups=[];
     for(const r of RESTOCK){
+      if(!r.itens || !Object.keys(r.itens).length) continue; // só histórico (sem baixa no estoque ainda)
       if(feitos.has(r.id)) continue;
       for(const [pid,qtd] of Object.entries(r.itens)){
         const p=PRODUTOS.find(x=>x.id===pid);
@@ -1272,13 +1282,18 @@ function renderPedidosSuporte(){
   const box=el("pedidosSupLista"); if(!box) return;
   if(!PEDIDOS_SUPORTE.length){ box.innerHTML=`<p class="small muted">Nenhum pedido de suporte registrado ainda.</p>`; return; }
   box.innerHTML = PEDIDOS_SUPORTE.slice().reverse().map(pd=>{
-    const itens=Object.entries(pd.itens||{});
-    const totQ=itens.reduce((a,[,q])=>a+Number(q||0),0);
+    // usa as linhas de texto livre quando houver; senão, mapeia os itens de estoque
+    const linhas = (pd.linhas && pd.linhas.length)
+      ? pd.linhas.map(l=>({nome:l.nome, qtd:Number(l.qtd||0)}))
+      : Object.entries(pd.itens||{}).map(([id,q])=>({nome:nomeSuporte(id), qtd:Number(q||0)}));
+    const totQ=linhas.reduce((a,l)=>a+l.qtd,0);
     const dataBR=pd.data?pd.data.split("-").reverse().join("/"):"";
     const cab=[pd.numero?("Pedido nº "+pd.numero):"Pedido", pd.fornecedor||"", dataBR].filter(Boolean).join(" · ");
+    const pend = (!pd.itens || !Object.keys(pd.itens).length) ? ` <span class="small" style="color:#b8860b;font-weight:400">· ⏳ estoque a confirmar</span>` : "";
     return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
-      <div style="font-weight:600">${gesc(cab)} <span class="small muted" style="font-weight:400">· ${totQ} un</span></div>
-      ${itens.map(([id,q])=>`<div class="small muted" style="margin-top:2px">• ${gesc(nomeSuporte(id))} — <b>${q} un</b></div>`).join("")}
+      <div style="font-weight:600">${gesc(cab)} <span class="small muted" style="font-weight:400">· ${totQ} un</span>${pend}</div>
+      ${linhas.map(l=>`<div class="small muted" style="margin-top:2px">• ${gesc(l.nome)} — <b>${l.qtd} un</b></div>`).join("")}
+      ${pd.frete?`<div class="small muted" style="margin-top:2px">🚚 Frete: ${BRL(pd.frete)}${pd.freteObs?" · "+gesc(pd.freteObs):""}</div>`:""}
     </div>`;
   }).join("");
 }
