@@ -353,6 +353,7 @@
           <span class="modal-cat">${catNome(p.categoria)}${p.raridade ? " · Raridade" : ""}</span>
           <h3>${p.nome}</h3>
           <p class="modal-especie">${p.especie}</p>
+          ${p.altura ? `<p class="modal-altura">📏 ${p.suporte ? `Altura: ${p.altura} cm` : `Altura da peça: ≈ ${p.altura} cm`}</p>` : ""}
           ${precoView}
           <p class="modal-desc">${p.descricao}</p>
           ${p.significado ? `<p class="modal-mean"><span>✿ Significado</span> ${p.significado}</p>` : ""}
