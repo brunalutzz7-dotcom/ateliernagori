@@ -763,15 +763,19 @@
   function initSplash() {
     const splash = $("#splash");
     if (!splash) return;
-    document.body.classList.add("splash-open");
-    const enter = () => {
-      window.scrollTo(0, 0);
+    const enter = (irParaLoja) => {
       splash.classList.add("hide");
       document.body.classList.remove("splash-open");
       setTimeout(() => (splash.style.display = "none"), 500);
+      if (irParaLoja) { const el = $("#produtos"); if (el) el.scrollIntoView(); }
+      else window.scrollTo(0, 0);
     };
-    $("#enterSite").addEventListener("click", enter);
-    $(".splash-wa").addEventListener("click", () => setTimeout(enter, 400));
+    // Link direto pra loja: .../#loja (ou #produtos, ?loja) pula a tela de entrada
+    const direto = /#(loja|produtos)/i.test(location.hash) || /[?&]loja\b/i.test(location.search);
+    if (direto) { splash.style.display = "none"; splash.classList.add("hide"); setTimeout(() => enter(true), 0); return; }
+    document.body.classList.add("splash-open");
+    const btnSite = $("#enterSite"); if (btnSite) btnSite.addEventListener("click", () => enter(false));
+    const btnWa = $(".splash-wa"); if (btnWa) btnWa.addEventListener("click", () => setTimeout(() => enter(false), 400));
   }
 
   /* =================================================================
