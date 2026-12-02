@@ -41,10 +41,15 @@
     "priceRange": "R$$",
     "address": {
       "@type": "PostalAddress",
+      "streetAddress": "Travessa João Bonn, 54",
       "addressLocality": "Curitiba",
       "addressRegion": "PR",
       "addressCountry": "BR"
     },
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "12:00", "closes": "18:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "17:00" }
+    ],
     "areaServed": [
       { "@type": "City", "name": "Curitiba" },
       { "@type": "Country", "name": "Brasil" }
@@ -64,7 +69,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=327" />
+  <link rel="stylesheet" href="css/styles.css?v=328" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='62' r='30' fill='%236b5a3e'/><path d='M50 40 Q40 10 50 2 Q60 10 50 40' fill='%234e7c4a'/></svg>" />
 </head>
 <body>
@@ -260,6 +265,16 @@
         <p class="eyebrow">Fale com a gente</p>
         <h2>Dúvidas, encomendas<br>e peças personalizadas</h2>
         <p>Faz um kokedama especial de presente? Quer uma espécie que não está na loja? Escreva pra gente — respondemos com carinho.</p>
+        <div class="loja-fisica">
+          <p class="lf-tag">✿ Loja física</p>
+          <p class="lf-nome">no Jardim do Bosque Gastronomia</p>
+          <p class="lf-end">📍 Travessa João Bonn, 54 · Curitiba/PR</p>
+          <ul class="lf-horario">
+            <li><span>Terça a sábado</span><strong>12h às 18h</strong></li>
+            <li><span>Domingo</span><strong>12h às 17h</strong></li>
+            <li class="lf-off"><span>Segunda-feira</span><strong>fechado</strong></li>
+          </ul>
+        </div>
         <ul class="contact-list">
           <li><a id="waLink" href="#" target="_blank" rel="noopener">WhatsApp</a></li>
           <li><a id="mailLink" href="#">E-mail</a></li>
@@ -267,7 +282,7 @@
           <li><a id="gmapsLink" href="https://maps.app.goo.gl/V9ABBasXCJrZgStaA" target="_blank" rel="noopener">Google Maps</a></li>
         </ul>
         <div class="contact-map">
-          <iframe title="Atelier Nagori no Google Maps" src="https://www.google.com/maps?q=Atelier%20Nagori%20Curitiba&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <iframe title="Atelier Nagori no Google Maps" src="https://www.google.com/maps?q=Travessa%20Jo%C3%A3o%20Bonn%2C%2054%2C%20Curitiba%20-%20PR&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
       <form class="contact-form" id="contactForm">

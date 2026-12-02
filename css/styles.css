@@ -423,6 +423,17 @@ h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); }
 .modal-especie { font-family: var(--serif); font-style: italic; color: var(--terra-dk); margin: 0 0 .5rem; }
 .modal-altura { display: inline-block; font-size: .85rem; color: var(--moss-deep); background: rgba(92, 138, 74, .1); padding: .25rem .6rem; border-radius: 20px; margin: 0 0 .6rem; }
 .modal-altura-nota { opacity: .7; font-style: italic; }
+.loja-fisica { margin: .2rem 0 1.4rem; padding: 1rem 1.1rem; background: rgba(92, 138, 74, .07); border-left: 3px solid var(--moss); border-radius: 10px; }
+.loja-fisica .lf-tag { font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--moss-deep); margin: 0 0 .1rem; }
+.loja-fisica .lf-nome { font-family: var(--serif); font-style: italic; color: var(--terra-dk); margin: 0 0 .5rem; }
+.loja-fisica .lf-end { font-weight: 600; color: var(--ink); margin: 0 0 .7rem; }
+.loja-fisica .lf-horario { list-style: none; padding: 0; margin: 0; }
+.loja-fisica .lf-horario li { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; padding: .3rem 0; border-top: 1px dashed rgba(0, 0, 0, .09); }
+.loja-fisica .lf-horario li:first-child { border-top: none; }
+.loja-fisica .lf-horario li span { color: var(--ink-soft); }
+.loja-fisica .lf-horario li strong { color: var(--moss-deep); }
+.loja-fisica .lf-horario .lf-off { opacity: .55; }
+.loja-fisica .lf-horario .lf-off strong { color: var(--ink-soft); font-weight: 500; }
 .modal-info .modal-price { font-family: var(--serif); font-size: 2rem; color: var(--moss-deep); margin: .3rem 0 .8rem; }
 .modal-desc { color: var(--ink-soft); font-size: .95rem; }
 .modal-mean { font-size: .92rem; color: var(--ink-soft); line-height: 1.5; margin: .7rem 0 0; padding: .6rem .8rem; background: rgba(92, 138, 74, .08); border-left: 3px solid var(--moss); border-radius: 6px; }
