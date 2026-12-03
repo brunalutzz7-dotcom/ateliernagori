@@ -38,7 +38,7 @@ function fotoEmBreve() {
 }
 
 /* Versão das fotos: incremente ao trocar qualquer imagem para o navegador buscar a nova (evita cache). */
-const ASSET_V = "247";
+const ASSET_V = "248";
 const IMG = (id) => `assets/produtos/${id}.jpg?v=${ASSET_V}`;
 
 /* Categorias (seções do catálogo) ------------------------------------- */
@@ -134,7 +134,7 @@ const PRODUCTS = [
   { id: "ficus-shivereana", nome: "Fícus Elástica Shivereana", peso: 3, especie: "Ficus elastica 'Shivereana'", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Borracha variegada de folhas grandes salpicadas de verde e creme, cada uma diferente. Lustrosa e cheia de presença, gosta de luz indireta.", significado: "O fícus simboliza abundância, unidade e novos começos — árvore sagrada que atrai prosperidade e paz.", preco: 350, img: IMG("ficus-shivereana") },
   { id: "ficus-lyrata", nome: "Fícus Lyrata", peso: 3, especie: "Ficus lyrata", categoria: "dentro", ambiente: "interno", pet: "toxic",
-    descricao: "A folha-de-lira: folhas grandes em forma de violino, com nervuras marcadas. Porte escultural que enche o ambiente. Gosta de luz clara indireta.", significado: "O fícus simboliza abundância, unidade e novos começos — árvore sagrada que atrai prosperidade e paz.", preco: 340, img: IMG("ficus-lyrata") },
+    descricao: "A folha-de-lira: folhas grandes em forma de violino, com nervuras marcadas. Porte escultural que enche o ambiente. Gosta de luz clara indireta.", significado: "O fícus simboliza abundância, unidade e novos começos — árvore sagrada que atrai prosperidade e paz.", preco: 340, imgs: [IMG("ficus-lyrata-2"), IMG("ficus-lyrata")] },
   { id: "ficus-burgundy", nome: "Fícus Elástica Burgundy", peso: 3, especie: "Ficus elastica 'Burgundy'", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Borracha de folhas grandes verde-escuras com brilho vinho, quase pretas na luz. Elegante e fácil de cuidar.", significado: "O fícus simboliza abundância, unidade e novos começos — árvore sagrada que atrai prosperidade e paz.", preco: 350, img: IMG("ficus-burgundy") },
   { id: "ficus-tineke", nome: "Fícus Elástica Tineke", peso: 3, especie: "Ficus elastica 'Tineke'", categoria: "dentro", ambiente: "interno", pet: "toxic",
@@ -172,14 +172,14 @@ const PRODUCTS = [
   { id: "croton", nome: "Croton", especie: "Codiaeum variegatum · tamanho P", categoria: "ambos", ambiente: "ambos", pet: "toxic",
     descricao: "Folha coriácea listrada de verde, amarelo e vermelho, que ganha cor quanto mais luz recebe. Nenhuma folha repete a mistura da outra.", significado: "Croton simboliza energia, transformação e alegria — muda de cor com a luz, como a vida em movimento.", preco: 165, img: IMG("croton") },
   { id: "maxi-croton", nome: "Maxi Croton", especie: "Codiaeum variegatum · porte grande", altura: "Altura ~70 cm", categoria: "ambos", ambiente: "ambos", pet: "toxic",
-    descricao: "A versão grande do nosso croton: folhas largas e coriáceas listradas de verde, amarelo, laranja e vermelho, cheias de cor. Uma peça de presença, que fica ainda mais vibrante quanto mais luz recebe.", significado: "Croton simboliza energia, transformação e alegria — muda de cor com a luz, como a vida em movimento.", preco: 320, imgs: [IMG("maxi-croton"), IMG("maxi-croton-2")] },
+    descricao: "A versão grande do nosso croton: folhas largas e coriáceas listradas de verde, amarelo, laranja e vermelho, cheias de cor. Uma peça de presença, que fica ainda mais vibrante quanto mais luz recebe.", significado: "Croton simboliza energia, transformação e alegria — muda de cor com a luz, como a vida em movimento.", preco: 320, imgs: [IMG("maxi-croton-3"), IMG("maxi-croton"), IMG("maxi-croton-2")] },
   { id: "maxi-cheflera", nome: "Maxi Cheflera", especie: "Schefflera arboricola · porte grande", altura: "Altura ~90 cm", categoria: "ambos", ambiente: "ambos", pet: "toxic",
     descricao: "A cheflera em grande porte: folhas verdes e brilhantes abertas em leque, como pequenas sombrinhas. Porte cheio e elegante, resistente e de fácil cuidado — ótima para ambientes amplos.", significado: "A cheflera simboliza equilíbrio e harmonia, atraindo boas energias para o espaço.", preco: 1200, img: IMG("maxi-cheflera") },
   /* ---------- 04 · BONSAIS ---------- */
   { id: "bonsai-ligustro-15", nome: "Bonsai Ligustro · 15 anos", especie: "Ligustrum sinense · aprox. 50 cm", categoria: "bonsai", ambiente: "ambos", pet: "toxic",
     descricao: "Folhagem miúda e densa, tronco que engrossa rápido. Perdoa erro de rega — o bonsai mais generoso para quem está começando.", significado: "Bonsai de ligustro: símbolo de proteção e vida longa, cultivado para trazer harmonia ao lar.", preco: 900, imgs: [IMG("bonsai-ligustro-15-2"), IMG("bonsai-ligustro-15")] },
   { id: "bonsai-ligustro-9", nome: "Bonsai Ligustro · 9 anos", especie: "Ligustrum sinense · aprox. 40 cm", categoria: "bonsai", ambiente: "ambos", pet: "toxic",
-    descricao: "Tronco com bom movimento e folhagem miúda e densa. Rústico e generoso, perdoa erro de rega — um ótimo bonsai para quem está começando.", significado: "Bonsai de ligustro: símbolo de proteção e vida longa, cultivado para trazer harmonia ao lar.", preco: 780, img: IMG("bonsai-ligustro-9") },
+    descricao: "Tronco com bom movimento e folhagem miúda e densa. Rústico e generoso, perdoa erro de rega — um ótimo bonsai para quem está começando.", significado: "Bonsai de ligustro: símbolo de proteção e vida longa, cultivado para trazer harmonia ao lar.", preco: 780, imgs: [IMG("bonsai-ligustro-9"), IMG("bonsai-ligustro-9-2")] },
   { id: "bonsai-ligustro-9b", nome: "Bonsai Ligustro · 9 anos · tronco trabalhado", especie: "Ligustrum sinense · tronco trabalhado · aprox. 40 cm", categoria: "bonsai", ambiente: "ambos", pet: "toxic",
     descricao: "Exemplar de tronco bem trabalhado — base grossa e movimento marcante, anos de condução à vista. Folhagem miúda e densa, rústico e generoso. Uma peça de caráter.", significado: "Bonsai de ligustro: símbolo de proteção e vida longa, cultivado para trazer harmonia ao lar.", preco: 780, imgs: [IMG("bonsai-ligustro-9b"), IMG("bonsai-ligustro-9b-2"), IMG("bonsai-ligustro-9b-3")] },
   { id: "bonsai-carmona-9", nome: "Bonsai Carmona · 9 anos", especie: "Carmona retusa · chá-de-fukien · aprox. 40 cm", categoria: "bonsai", ambiente: "interno", pet: "toxic",
