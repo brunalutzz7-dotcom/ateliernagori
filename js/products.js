@@ -235,7 +235,7 @@ const PRODUCTS = [
   { id: "suporte-ferro-curvo-dourado", nome: "Suporte · ferro curvo · dourada", especie: "Suporte · ferro curvo · acabamento dourado · aro para a esfera", categoria: "suporte", suporte: true,
     descricao: "Lâmina de ferro curvada como uma onda, com um aro suspenso que segura a esfera no alto — a kokedama parece flutuar sobre a base. Acabamento dourado.", preco: 100, img: "assets/bases/ferro-curvo-dourado.jpg" },
   { id: "suporte-ferro-curvo-preto", nome: "Suporte · ferro curvo · preta", especie: "Suporte · ferro curvo · acabamento preto · aro para a esfera", categoria: "suporte", suporte: true,
-    descricao: "Lâmina de ferro curvada como uma onda, com um aro suspenso que segura a esfera no alto — a kokedama parece flutuar sobre a base. Acabamento preto brilhante.", preco: 100, img: "assets/bases/ferro-curvo-preto.jpg" },
+    descricao: "Lâmina de ferro curvada como uma onda, com um aro suspenso que segura a esfera no alto — a kokedama parece flutuar sobre a base. Acabamento preto brilhante.", preco: 100, imgs: ["assets/bases/ferro-curvo-preto-uso.jpg", "assets/bases/ferro-curvo-preto.jpg"] },
   { id: "suporte-aros-dourado", nome: "Suporte · aros · dourado", especie: "Suporte · dois aros em ferro · acabamento dourado", categoria: "suporte", suporte: true,
     descricao: "Dois aros de ferro ligados por uma curva única: um apoia a esfera, o outro dá base. Desenho leve e circular, que valoriza a peça de todos os ângulos. Acabamento dourado.", preco: 75, imgs: ["assets/bases/aros-dourado-uso.jpg", "assets/bases/aros-dourado.jpg"] },
   { id: "suporte-aros-preto", nome: "Suporte · aros · preto", especie: "Suporte · dois aros em ferro · acabamento preto", categoria: "suporte", suporte: true,
