@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v165 · café: só venda visível p/ atendente · registrar venda no topo</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v166 · café: registrar venda estilo app (busca + preço editável) + fotos</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -456,11 +456,34 @@
     <section id="tab-cafe" class="hidden">
       <div class="card" id="cafePlanilhaCard">
         <h2>📝 Registrar venda <span id="cafeTotal" class="small muted"></span></h2>
-        <p class="small muted" style="margin-top:-4px">Preencha quanto vendeu de cada peça e a forma de pagamento. O app calcula a taxa do cartão, o café (20%) e quanto fica para a Nagori, registra a venda e baixa o estoque. ☕</p>
-        <input class="search" id="cafePlanilhaBusca" placeholder="🔎 procurar peça do café..." style="margin-top:8px" />
-        <div id="cafePlanilha" style="margin-top:8px"></div>
-        <div id="cafeResumo" class="small" style="margin-top:10px"></div>
+        <p class="small muted" style="margin-top:-4px">Procure a peça, ajuste a quantidade e toque em <b>Adicionar</b>. Pra dar desconto, é só tocar no preço da peça e digitar o novo valor. O app calcula a taxa do cartão, o café (20%) e o líquido da Nagori. ☕</p>
+        <label>Peça do café</label>
+        <div class="typeahead">
+          <input type="text" id="cafBusca" placeholder="Digite o nome da peça…" autocomplete="off" />
+          <input type="hidden" id="cafProduto" />
+          <div id="cafSugestoes" class="sugestoes" hidden></div>
+        </div>
+        <div class="grid2" style="align-items:end">
+          <div><label>Quantidade</label><input type="number" id="cafQtd" value="1" min="1" /></div>
+          <div><label>&nbsp;</label><button type="button" id="cafAdd" class="btn sec">+ Adicionar peça</button></div>
+        </div>
+        <div id="cafItens"></div>
+        <label>Forma de pagamento</label>
+        <select id="cafPgto">
+          <option value="dinheiro">Dinheiro</option>
+          <option value="pix">Pix</option>
+          <option value="credito">Crédito · −2,75%</option>
+          <option value="debito">Débito · −0,74%</option>
+        </select>
+        <div id="cafResumo" class="small" style="margin-top:10px"></div>
         <button class="btn" id="btnRegistrarCafe" type="button" style="margin-top:12px;width:auto">✓ Registrar venda</button>
+        <div id="cafErr" class="err hidden"></div>
+
+        <div style="margin-top:18px;border-top:1px dashed var(--line);padding-top:12px">
+          <div style="font-weight:600">☕ Peças no café <span class="small muted">· toque na foto pra adicionar à venda</span></div>
+          <input class="search" id="cafePlanilhaBusca" placeholder="🔎 procurar peça do café..." style="margin-top:8px" />
+          <div id="cafePlanilha" style="margin-top:8px"></div>
+        </div>
       </div>
 
       <div class="card" id="cafeAcertoCard">
@@ -793,7 +816,7 @@ function scheduleRefresh(){
     const ae=document.activeElement;
     const digitando = ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName);
     const modalAberto = el("cafeVendaModal") && !el("cafeVendaModal").classList.contains("hidden");
-    const planilhaPreenchida = Object.values((typeof cafeVend!=="undefined"&&cafeVend)||{}).some(o=>o&&o.q>0);
+    const planilhaPreenchida = (typeof cafItens!=="undefined" && cafItens.length>0) || Object.values((typeof cafeVend!=="undefined"&&cafeVend)||{}).some(o=>o&&o.q>0);
     if(digitando || modalAberto || planilhaPreenchida){ rtTimer=setTimeout(run,2500); return; }
     refreshDados();
   }, 1200);
@@ -1666,36 +1689,131 @@ function cafeColeta(){
   });
   return {linhas,bruto,n};
 }
+// ===== Registrar venda do café — estilo app (busca + adicionar + preço editável) =====
+function cafeDisponiveis(){ // peças que estão no café agora
+  return cafeIdsOrdenados().map(id=>{ const p=PRODUTOS.find(x=>x.id===id)||{id};
+    return {id, nome:cafeNome(id), preco:cafePreco(id), custoUnit:(p.custo!=null?Number(p.custo):null), emCafe:CAFE[id]?CAFE[id].qtd:0}; });
+}
+function cafErro(msg){ const e=el("cafErr"); if(!e) return; if(msg){ e.textContent=msg; e.classList.remove("hidden"); } else { e.classList.add("hidden"); } }
+// ---- busca com autocomplete (só peças do café) ----
+let cafSugHi=-1;
+function cafSugLista(){ const q=norm((el("cafBusca")&&el("cafBusca").value||"").trim()); if(!q) return [];
+  return cafeDisponiveis().filter(p=>norm(p.nome).includes(q)).slice(0,8); }
+function renderCafSug(){ const cx=el("cafSugestoes"); if(!cx) return; const q=(el("cafBusca").value||"").trim();
+  if(!q){ cx.hidden=true; cx.innerHTML=""; return; }
+  const lista=cafSugLista();
+  if(!lista.length){ cx.innerHTML=`<div class="vazio">Nenhuma peça do café encontrada</div>`; cx.hidden=false; return; }
+  cx.innerHTML=lista.map((p,i)=>`<div class="op${i===cafSugHi?' hi':''}" data-id="${p.id}"><span class="nm">${gesc(p.nome)}</span><span class="pr">${BRL(p.preco)} · ${p.emCafe} no café</span></div>`).join("");
+  cx.hidden=false;
+  cx.querySelectorAll(".op").forEach(op=>op.addEventListener("mousedown",(e)=>{ e.preventDefault(); cafEscolhe(op.dataset.id); }));
+}
+function cafEscolhe(id){ const p=cafeDisponiveis().find(x=>x.id===id); if(!p) return;
+  el("cafProduto").value=id; el("cafBusca").value=p.nome; el("cafSugestoes").hidden=true; el("cafSugestoes").innerHTML=""; cafSugHi=-1; }
+// ---- itens da venda ----
+let cafItens=[]; // {id,nome,preco,custoUnit,qtd,valor,emCafe}
+function cafAddItem(id, q){
+  const base=cafeDisponiveis().find(x=>x.id===(id||el("cafProduto").value));
+  if(!base){ cafErro("Escolha uma peça do café (comece a digitar o nome)."); if(el("cafBusca")) el("cafBusca").focus(); return; }
+  q = Math.max(1, Math.floor(Number(q!=null?q:((el("cafQtd")&&el("cafQtd").value)||1))));
+  const ja=cafItens.find(it=>it.id===base.id);
+  const jaQtd = ja?ja.qtd:0;
+  if(jaQtd+q > base.emCafe){ cafErro(`Só tem ${base.emCafe}× "${base.nome}" no café.`); q = base.emCafe - jaQtd; if(q<=0) return; }
+  if(ja){ ja.qtd+=q; ja.valor=ja.preco*ja.qtd; }
+  else cafItens.push({id:base.id, nome:base.nome, preco:base.preco, custoUnit:base.custoUnit, qtd:q, valor:base.preco*q, emCafe:base.emCafe});
+  el("cafBusca").value=""; el("cafProduto").value=""; if(el("cafQtd")) el("cafQtd").value="1";
+  cafErro(""); renderCafItens(); if(el("cafBusca")) el("cafBusca").focus();
+}
+function cafRemItem(i){ cafItens.splice(i,1); renderCafItens(); }
+function cafEditValor(i){ const it=cafItens[i]; if(!it) return;
+  const val=prompt(`Valor cobrado por "${it.nome}" (${it.qtd}×) — pra dar desconto, digite o novo total:`, it.valor.toFixed(2));
+  if(val===null) return; const n=Number(String(val).replace(",",".")); if(isNaN(n)||n<0){ toast("Valor inválido"); return; }
+  it.valor=+n.toFixed(2); renderCafItens(); }
+function cafTotais(){
+  const pgto=el("cafPgto")?el("cafPgto").value:"dinheiro";
+  const total=cafItens.reduce((a,it)=>a+Number(it.valor||0),0);
+  const taxa=total*taxaForma(pgto);
+  const receb=total-taxa, cafe=receb*CAFE_PCT, liq=receb-cafe;
+  const n=cafItens.reduce((a,it)=>a+Number(it.qtd||0),0);
+  return {pgto,total,taxa,receb,cafe,liq,n};
+}
+function renderCafItens(){
+  const cx=el("cafItens"); if(!cx) return;
+  const btn=el("btnRegistrarCafe");
+  if(!cafItens.length){ cx.innerHTML=`<div class="small muted" style="padding:6px 0 2px">Nenhuma peça adicionada ainda.</div>`; if(el("cafResumo")) el("cafResumo").innerHTML=""; if(btn) btn.disabled=true; return; }
+  if(btn) btn.disabled=false;
+  cx.innerHTML=cafItens.map((it,i)=>`<div class="item">
+    <div style="flex:1"><div>${it.qtd>1?it.qtd+"× ":""}${gesc(it.nome)}</div>
+      <div class="small muted"><a href="#" onclick="cafEditValor(${i});return false">${BRL(it.valor)}</a>${Math.abs(it.valor-it.preco*it.qtd)>0.001?` <span style="color:#9c2b2b">(tabela ${BRL(it.preco*it.qtd)})</span>`:""}</div></div>
+    <button type="button" class="btn mini sec" onclick="cafRemItem(${i})">remover</button>
+  </div>`).join("");
+  const t=cafTotais();
+  el("cafResumo").innerHTML=`<div style="background:var(--paper-dk,#f3efe6);border-radius:8px;padding:8px 10px">
+    <div class="item"><span>Valor da venda</span><span>${BRL(t.total)}</span></div>
+    ${t.taxa>0?`<div class="item small muted"><span>Taxa de cartão</span><span>− ${BRL(t.taxa)}</span></div>`:""}
+    <div class="item small muted"><span>Café (20%)</span><span>− ${BRL(t.cafe)}</span></div>
+    <div class="item" style="font-weight:700;color:#1e7a44;border-top:1px solid var(--line);margin-top:2px;padding-top:6px"><span>A pagar à Nagori</span><span>${BRL(t.liq)}</span></div>
+  </div>`;
+}
+async function registrarVendaCafe(){
+  if(!cafItens.length){ cafErro("Adicione ao menos uma peça."); return; }
+  const t=cafTotais(); const pgto=t.pgto;
+  const btn=el("btnRegistrarCafe"); if(btn){ btn.disabled=true; btn.textContent="Registrando…"; }
+  try{
+    for(const it of cafItens){
+      const p=PRODUTOS.find(x=>x.id===it.id);
+      const valor=+Number(it.valor||0).toFixed(2), taxa=valor*taxaForma(pgto);
+      const receb=valor-taxa, liq=+(receb-receb*CAFE_PCT).toFixed(2);
+      const tabela=it.preco*it.qtd;
+      const notas=["Café", labelForma(pgto)];
+      if(valor < tabela-0.001) notas.push("desc "+BRL(tabela-valor));
+      notas.push("café 20%","líq "+BRL(liq));
+      const row={ produto_id:it.id, produto_nome:it.nome, quantidade:it.qtd, canal:"cafe",
+        valor, custo:(it.custoUnit!=null)?+(it.custoUnit*it.qtd).toFixed(2):null, obs:notas.join(" · ") };
+      const {error}=await sb.from("vendas").insert([row]);
+      if(error){ cafErro("Erro ao salvar: "+error.message); break; }
+      if(p){ const novo=Math.max(0,Number(p.estoque||0)-it.qtd); await sb.from("produtos").update({estoque:novo}).eq("id",it.id); p.estoque=novo; }
+      await cafeTira(it.id, it.qtd);
+    }
+    cafItens=[]; if(el("cafPgto")) el("cafPgto").value="dinheiro";
+    if(el("cafePlanilhaBusca")) el("cafePlanilhaBusca").value="";
+    renderCafItens();
+    toast("Venda do café registrada ☕");
+    await carregar();
+  } finally { if(btn){ btn.disabled=false; btn.textContent="✓ Registrar venda"; } }
+}
+// ---- lista de peças do café COM FOTOS (toque pra adicionar à venda) ----
 function renderCafePlanilha(){
   const box=el("cafePlanilha"); if(!box) return;
-  const btn=el("btnRegistrarCafe"); const busca=el("cafePlanilhaBusca");
+  const busca=el("cafePlanilhaBusca");
   const ids=cafeIdsOrdenados();
-  if(!ids.length){
-    box.innerHTML=`<p class="small muted">Nenhuma peça no café agora.${CAFE_MODE?"":" Use o campo acima para enviar."} ☕</p>`;
-    if(btn) btn.style.display="none";
-    if(busca) busca.style.display="none";
-    if(el("cafeResumo")) el("cafeResumo").innerHTML="";
-    return;
-  }
-  if(btn) btn.style.display="";
+  if(!ids.length){ box.innerHTML=`<p class="small muted">Nenhuma peça no café agora.${CAFE_MODE?"":' Use "Enviar para o café" lá embaixo.'} ☕</p>`; if(busca) busca.style.display="none"; renderCafItens(); return; }
   if(busca) busca.style.display="";
   const q=norm(((busca&&busca.value)||"")).trim();
   const vis = q ? ids.filter(id=>norm(cafeNome(id)).includes(q)) : ids;
-  const op=(id,val,lab)=>`<option value="${val}"${((cafeVend[id]&&cafeVend[id].forma)||"dinheiro")===val?" selected":""}>${lab}</option>`;
-  const GRID="display:grid;grid-template-columns:auto 1fr 54px 104px;gap:7px;align-items:center";
-  const head=`<div class="small muted" style="${GRID};padding:0 0 4px"><span style="width:40px"></span><span>Peça</span><span style="text-align:center">qtd</span><span style="text-align:center">forma</span></div>`;
-  box.innerHTML = vis.length ? (head + vis.map(id=>{
+  const GRID="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px";
+  box.innerHTML = vis.length ? `<div style="${GRID}">`+vis.map(id=>{
     const p=PRODUTOS.find(x=>x.id===id)||{id};
-    const qv=(cafeVend[id]&&cafeVend[id].q>0)?cafeVend[id].q:"";
-    return `<div class="cprow" style="${GRID};padding:7px 0;border-bottom:1px solid var(--line)">
+    return `<button type="button" class="cafchip" onclick="cafAddItem('${id}',1)" title="toque pra adicionar" style="text-align:left;border:1px solid var(--line);background:var(--surface,#fff);border-radius:12px;padding:8px;cursor:pointer;display:flex;gap:9px;align-items:center">
       ${thumb(p)}
-      <div><div>${gesc(cafeNome(id))}</div><div class="small muted">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café${CAFE_MODE?"":` · <a href="#" onclick="cafeTirarConfirm('${id}');return false">tirar</a>`}</div></div>
-      <input type="number" min="0" max="${CAFE[id].qtd}" class="cpv" data-id="${id}" value="${qv}" placeholder="0" oninput="cafeVendInput('${id}',this.value)" style="width:100%;text-align:center">
-      <select class="cpf" data-id="${id}" onchange="cafeVendForma('${id}',this.value)" style="width:100%">${op(id,"dinheiro","Dinheiro")+op(id,"pix","Pix")+op(id,"credito","Crédito")+op(id,"debito","Débito")}</select>
-    </div>`;
-  }).join("")) : `<p class="small muted">Nenhuma peça encontrada.</p>`;
-  atualizaCafeResumo();
+      <span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:.9rem;line-height:1.15">${gesc(cafeNome(id))}</span>
+      <span class="small muted" style="display:block">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café</span>
+      ${CAFE_MODE?"":`<a href="#" onclick="event.stopPropagation();cafeTirarConfirm('${id}');return false" class="small" style="color:var(--terra)">tirar</a>`}</span>
+    </button>`;
+  }).join("")+`</div>` : `<p class="small muted">Nenhuma peça encontrada.</p>`;
+  renderCafItens();
 }
+// bindings do registrador do café
+if(el("cafAdd")) el("cafAdd").addEventListener("click", ()=>cafAddItem());
+if(el("cafBusca")){
+  el("cafBusca").addEventListener("input",()=>{ cafSugHi=-1; const sel=cafeDisponiveis().find(x=>x.id===el("cafProduto").value); if(!sel||sel.nome!==el("cafBusca").value) el("cafProduto").value=""; renderCafSug(); });
+  el("cafBusca").addEventListener("focus",renderCafSug);
+  el("cafBusca").addEventListener("blur",()=>{ setTimeout(()=>{ if(el("cafSugestoes")) el("cafSugestoes").hidden=true; },150); });
+  el("cafBusca").addEventListener("keydown",(e)=>{ const lista=cafSugLista();
+    if(e.key==="ArrowDown"){ e.preventDefault(); if(lista.length){ cafSugHi=(cafSugHi+1)%lista.length; renderCafSug(); } }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); if(lista.length){ cafSugHi=(cafSugHi-1+lista.length)%lista.length; renderCafSug(); } }
+    else if(e.key==="Enter"){ if(el("cafSugestoes")&&!el("cafSugestoes").hidden&&lista.length){ e.preventDefault(); cafEscolhe((cafSugHi>=0?lista[cafSugHi]:lista[0]).id); } } });
+}
+if(el("cafPgto")) el("cafPgto").addEventListener("change", renderCafItens);
 // resumo leve no card (só conta e subtotal) — detalhe + desconto ficam na tela de concluir
 function atualizaCafeResumo(){
   const box=el("cafeResumo"); if(!box) return;
@@ -1765,7 +1883,7 @@ async function confirmarVendasCafe(){
     await carregar();
   }finally{ if(btn){ btn.disabled=false; btn.textContent="✓ Confirmar venda"; } }
 }
-if(el("btnRegistrarCafe")) el("btnRegistrarCafe").addEventListener("click", abrirConfirmCafe);
+if(el("btnRegistrarCafe")) el("btnRegistrarCafe").addEventListener("click", registrarVendaCafe);
 if(el("ccConfirmar")) el("ccConfirmar").addEventListener("click", confirmarVendasCafe);
 if(el("ccVoltar")) el("ccVoltar").addEventListener("click", fecharConfirmCafe);
 if(el("cafeConfirmModal")) el("cafeConfirmModal").addEventListener("click",(e)=>{ if(e.target.id==="cafeConfirmModal") fecharConfirmCafe(); });
