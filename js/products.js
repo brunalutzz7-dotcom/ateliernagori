@@ -231,7 +231,7 @@ const PRODUCTS = [
 
   /* ---------- 07 · SUPORTES (vendidos à parte, como as peças) ---------- */
   { id: "suporte-ferro-curvo-cobre", nome: "Suporte · ferro curvo · cobre", especie: "Suporte · ferro curvo · acabamento cobre · aro para a esfera", categoria: "suporte", suporte: true,
-    descricao: "Lâmina de ferro curvada como uma onda, com um aro suspenso que segura a esfera no alto — a kokedama parece flutuar sobre a base. Acabamento cobre.", preco: 100, img: "assets/bases/ferro-curvo-cobre.jpg" },
+    descricao: "Lâmina de ferro curvada como uma onda, com um aro suspenso que segura a esfera no alto — a kokedama parece flutuar sobre a base. Acabamento cobre.", preco: 100, imgs: ["assets/bases/ferro-curvo-cobre-uso.jpg", "assets/bases/ferro-curvo-cobre.jpg"] },
   { id: "suporte-ferro-curvo-dourado", nome: "Suporte · ferro curvo · dourada", especie: "Suporte · ferro curvo · acabamento dourado · aro para a esfera", categoria: "suporte", suporte: true,
     descricao: "Lâmina de ferro curvada como uma onda, com um aro suspenso que segura a esfera no alto — a kokedama parece flutuar sobre a base. Acabamento dourado.", preco: 100, img: "assets/bases/ferro-curvo-dourado.jpg" },
   { id: "suporte-ferro-curvo-preto", nome: "Suporte · ferro curvo · preta", especie: "Suporte · ferro curvo · acabamento preto · aro para a esfera", categoria: "suporte", suporte: true,
