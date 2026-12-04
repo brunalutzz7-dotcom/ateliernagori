@@ -277,7 +277,7 @@ const PRODUCTS = [
   { id: "suporte-madeira-aro", nome: "Madeira com aro · clara", especie: "Suporte · madeira clara e ferro · base 15×15 cm · aro 9 cm · altura 10 cm", categoria: "suporte", suporte: true, altura: 14,
     descricao: "Aro de ferro preto sobre haste, em base de madeira clara. Levanta a esfera do móvel e deixa o musgo respirar por baixo.", preco: 65, imgs: ["assets/bases/madeira-aro.jpg?v=237", "assets/bases/madeira-aro-uso.jpg"] },
   { id: "suporte-madeira-aro-escura", nome: "Madeira com aro · escura", especie: "Suporte · madeira escura (nogueira) e ferro · base 15×15 cm · aro 9 cm", categoria: "suporte", suporte: true, altura: 14,
-    descricao: "O mesmo Madeira com aro, em base de madeira escura (nogueira). Aro de ferro preto sobre haste — levanta a esfera e deixa o musgo respirar por baixo.", preco: 65, img: "assets/bases/madeira-aro-escura.jpg" },
+    descricao: "O mesmo Madeira com aro, em base de madeira escura (nogueira). Aro de ferro preto sobre haste — levanta a esfera e deixa o musgo respirar por baixo.", preco: 65, imgs: ["assets/bases/madeira-aro-escura-uso.jpg", "assets/bases/madeira-aro-escura.jpg"] },
   { id: "suporte-madeira-lisa", nome: "Madeira lisa", especie: "Suporte · madeira · 15 × 15 cm", categoria: "suporte", suporte: true,
     descricao: "Bloco de madeira com encaixe côncavo. A esfera assenta direto, sem haste — o apoio mais discreto de todos.", preco: 65, imgs: ["assets/bases/madeira-lisa.jpg", "assets/bases/madeira-lisa-uso.jpg"] },
   { id: "suporte-ferro-aro-base", nome: "Ferro · aro sobre base quadrada", especie: "Suporte · ferro preto", categoria: "suporte", suporte: true,
