@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v164 · compras: pedido o Kokedama 29/09 é o nº 01</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v165 · café: só venda visível p/ atendente · registrar venda no topo</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -454,19 +454,6 @@
 
     <!-- CAFÉ -->
     <section id="tab-cafe" class="hidden">
-      <div class="card" id="cafeEnviarCard">
-        <h2>☕ Enviar peça para o café</h2>
-        <p class="small muted" style="margin-top:-4px">Marque aqui as peças que você levou para o café. Depois é só conferir esta lista com as vendas.</p>
-        <input class="search" id="cafeBusca" placeholder="🔎 digite para procurar a peça..." style="margin-top:10px" />
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
-          <label style="flex:1;min-width:180px">Peça
-            <select id="cafeProd"></select>
-          </label>
-          <label style="max-width:84px">Qtd<input id="cafeQtd" type="text" inputmode="numeric" value="1"></label>
-          <button class="btn" id="btnEnviarCafe" type="button" style="width:auto">☕ Enviar para o café</button>
-        </div>
-      </div>
-
       <div class="card" id="cafePlanilhaCard">
         <h2>📝 Registrar venda <span id="cafeTotal" class="small muted"></span></h2>
         <p class="small muted" style="margin-top:-4px">Preencha quanto vendeu de cada peça e a forma de pagamento. O app calcula a taxa do cartão, o café (20%) e quanto fica para a Nagori, registra a venda e baixa o estoque. ☕</p>
@@ -496,6 +483,19 @@
         </div>
         <div id="cafeTotais" style="margin-top:10px"></div>
         <div id="cafeVendasLista" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card" id="cafeEnviarCard">
+        <h2>☕ Enviar peça para o café</h2>
+        <p class="small muted" style="margin-top:-4px">Marque aqui as peças que você levou para o café. Depois é só conferir esta lista com as vendas.</p>
+        <input class="search" id="cafeBusca" placeholder="🔎 digite para procurar a peça..." style="margin-top:10px" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
+          <label style="flex:1;min-width:180px">Peça
+            <select id="cafeProd"></select>
+          </label>
+          <label style="max-width:84px">Qtd<input id="cafeQtd" type="text" inputmode="numeric" value="1"></label>
+          <button class="btn" id="btnEnviarCafe" type="button" style="width:auto">☕ Enviar para o café</button>
+        </div>
       </div>
 
       <div class="card" id="cafeMovCard">
@@ -763,7 +763,7 @@ function computeMode(email){
   CAFE_MODE = sticky || em.indexOf("cafe")===0;
 }
 function applyMode(){
-  const ocultar = CAFE_MODE ? ["painel","graficos","financeiro","compras","custos","marketing","conteudo","semana"] : [];
+  const ocultar = CAFE_MODE ? ["painel","graficos","financeiro","vendas","compras","estoque","custos","marketing","conteudo","semana"] : [];
   document.querySelectorAll("nav.tabs button").forEach(b=>{ b.style.display = ocultar.includes(b.dataset.tab) ? "none" : ""; });
   document.body.classList.toggle("cafe-mode", CAFE_MODE);
   const ec=el("cafeEnviarCard"); if(ec) ec.style.display = CAFE_MODE ? "none" : "";
