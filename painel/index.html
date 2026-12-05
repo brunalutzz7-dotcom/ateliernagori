@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v167 · café: campo de desconto visível (% ou R$) no registrar venda</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v168 · café: histórico após o registro + lista de peças com foto ampliável</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -487,17 +487,6 @@
         <div id="cafResumo" class="small" style="margin-top:10px"></div>
         <button class="btn" id="btnRegistrarCafe" type="button" style="margin-top:12px;width:auto">✓ Registrar venda</button>
         <div id="cafErr" class="err hidden"></div>
-
-        <div style="margin-top:18px;border-top:1px dashed var(--line);padding-top:12px">
-          <div style="font-weight:600">☕ Peças no café <span class="small muted">· toque na foto pra adicionar à venda</span></div>
-          <input class="search" id="cafePlanilhaBusca" placeholder="🔎 procurar peça do café..." style="margin-top:8px" />
-          <div id="cafePlanilha" style="margin-top:8px"></div>
-        </div>
-      </div>
-
-      <div class="card" id="cafeAcertoCard">
-        <div id="cafeAcertoBox"></div>
-        <div id="cafeAcertosHist" class="small" style="margin-top:12px"></div>
       </div>
 
       <div class="card" id="cafeHistVendasCard">
@@ -515,6 +504,18 @@
         </div>
         <div id="cafeTotais" style="margin-top:10px"></div>
         <div id="cafeVendasLista" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card" id="cafePecasCard">
+        <h2>☕ Peças no café</h2>
+        <p class="small muted" style="margin-top:-4px">Toque na <b>foto</b> pra ver grande, ou em <b>Adicionar</b> pra lançar na venda. 📸</p>
+        <input class="search" id="cafePlanilhaBusca" placeholder="🔎 procurar peça do café..." style="margin-top:8px" />
+        <div id="cafePlanilha" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card" id="cafeAcertoCard">
+        <div id="cafeAcertoBox"></div>
+        <div id="cafeAcertosHist" class="small" style="margin-top:12px"></div>
       </div>
 
       <div class="card" id="cafeEnviarCard">
@@ -732,6 +733,14 @@
         <button class="btn" id="ccConfirmar" type="button" style="width:auto">✓ Confirmar venda</button>
         <button class="btn sec" id="ccVoltar" type="button" style="width:auto">Voltar</button>
       </div>
+    </div>
+  </div>
+
+  <div id="cafeFotoModal" class="cvmodal hidden" onclick="fecharFoto()">
+    <div style="max-width:94vw;max-height:90vh;display:flex;flex-direction:column;align-items:center">
+      <img id="cafeFotoImg" src="" alt="" style="max-width:94vw;max-height:80vh;border-radius:14px;box-shadow:0 12px 44px rgba(0,0,0,.45);background:#ece7da">
+      <div id="cafeFotoNome" style="color:#fff;margin-top:12px;font-weight:600;font-size:1.05rem;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.5)"></div>
+      <div class="small" style="color:#fff;opacity:.8;margin-top:4px">toque pra fechar</div>
     </div>
   </div>
 
@@ -1810,18 +1819,23 @@ function renderCafePlanilha(){
   if(busca) busca.style.display="";
   const q=norm(((busca&&busca.value)||"")).trim();
   const vis = q ? ids.filter(id=>norm(cafeNome(id)).includes(q)) : ids;
-  const GRID="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px";
+  const GRID="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px";
   box.innerHTML = vis.length ? `<div style="${GRID}">`+vis.map(id=>{
-    const p=PRODUTOS.find(x=>x.id===id)||{id};
-    return `<button type="button" class="cafchip" onclick="cafAddItem('${id}',1)" title="toque pra adicionar" style="text-align:left;border:1px solid var(--line);background:var(--surface,#fff);border-radius:12px;padding:8px;cursor:pointer;display:flex;gap:9px;align-items:center">
-      ${thumb(p)}
-      <span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:.9rem;line-height:1.15">${gesc(cafeNome(id))}</span>
-      <span class="small muted" style="display:block">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café</span>
-      ${CAFE_MODE?"":`<a href="#" onclick="event.stopPropagation();cafeTirarConfirm('${id}');return false" class="small" style="color:var(--terra)">tirar</a>`}</span>
-    </button>`;
+    return `<div style="border:1px solid var(--line);background:var(--surface,#fff);border-radius:12px;overflow:hidden;display:flex;flex-direction:column">
+      <img src="${fotoDe(id)}" alt="${gesc(cafeNome(id))}" loading="lazy" onerror="this.onerror=null;this.src=THUMB_PH" onclick="cafeFotoGrande('${id}')" title="toque pra ver grande" style="width:100%;aspect-ratio:1/1;object-fit:cover;cursor:zoom-in;background:#ded7c6;display:block">
+      <div style="padding:8px 9px 9px;display:flex;flex-direction:column;gap:5px;flex:1">
+        <div style="font-weight:600;font-size:.9rem;line-height:1.15">${gesc(cafeNome(id))}</div>
+        <div class="small muted">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café</div>
+        <button type="button" class="btn mini" onclick="cafAddItem('${id}',1)" style="width:auto;margin-top:auto">+ Adicionar</button>
+        ${CAFE_MODE?"":`<a href="#" onclick="cafeTirarConfirm('${id}');return false" class="small" style="color:var(--terra)">tirar do café</a>`}
+      </div>
+    </div>`;
   }).join("")+`</div>` : `<p class="small muted">Nenhuma peça encontrada.</p>`;
   renderCafItens();
 }
+// abre a foto da peça em tamanho grande
+function cafeFotoGrande(id){ const img=el("cafeFotoImg"); if(!img) return; img.src=fotoDe(id); img.onerror=function(){this.onerror=null;this.src=THUMB_PH;}; const nm=el("cafeFotoNome"); if(nm) nm.textContent=cafeNome(id)+" · "+BRL(cafePreco(id)); const m=el("cafeFotoModal"); if(m) m.classList.remove("hidden"); }
+function fecharFoto(){ const m=el("cafeFotoModal"); if(m) m.classList.add("hidden"); }
 // bindings do registrador do café
 if(el("cafAdd")) el("cafAdd").addEventListener("click", ()=>cafAddItem());
 if(el("cafBusca")){
