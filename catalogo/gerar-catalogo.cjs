@@ -65,6 +65,7 @@ function card(p) {
       ${p.descricao ? `<p class="c-desc">${esc(p.descricao)}</p>` : ""}
       ${varLine}
       <div class="c-price">${precoTxt(p)}</div>
+      ${p.categoria !== "suporte" ? `<div class="c-pet ${p.pet === "safe" ? "ok" : "tox"}">${p.pet === "safe" ? "🐾 Seguro para pets" : "⚠️ Tóxica para pets"}</div>` : ""}
     </div>
   </article>`;
 }
@@ -143,6 +144,9 @@ function pagina({ titulo, sub, itens, secoes }) {
   .c-var { font-family: var(--sans); font-size: 7.5pt; color: var(--olive); margin: 0 0 2mm; letter-spacing: .02em; }
   .c-price { font-family: var(--serif); font-weight: 600; font-size: 17pt; color: var(--green-d); margin-top: auto; }
   .c-price small { font-family: var(--sans); font-size: 7pt; letter-spacing: .04em; color: var(--gold-d); display: block; font-weight: 600; text-transform: uppercase; }
+  .c-pet { font-family: var(--sans); font-size: 8pt; font-weight: 600; margin-top: 1.5mm; display: inline-block; padding: .4mm 2mm; border-radius: 10pt; }
+  .c-pet.ok { color: #2e5a24; background: rgba(92,138,74,.16); }
+  .c-pet.tox { color: #8a4a22; background: rgba(156,90,43,.14); }
   /* ---------- Rodapé ---------- */
   .foot { margin-top: 9mm; border-top: .8pt solid var(--line); padding-top: 4mm; text-align: center;
     font-family: var(--sans); font-size: 8.5pt; color: var(--green-soft); line-height: 1.6; }
