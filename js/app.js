@@ -151,10 +151,12 @@
   function renderFilters() {
     const usados = CATEGORIAS.filter((c) => PRODUCTS.some((p) => p.categoria === c.id && !p.oculto));
     const temNatal = PRODUCTS.some((p) => p.natal && !p.oculto);
+    const temPetSafe = PRODUCTS.some((p) => p.pet === "safe" && p.categoria !== "suporte" && !p.oculto);
     const box = $("#filters");
     box.innerHTML =
       `<button class="chip active" data-f="todos">Todos</button>` +
       usados.map((c) => `<button class="chip" data-f="${c.id}">${c.nome}</button>`).join("") +
+      (temPetSafe ? `<button class="chip chip-pet" data-f="pets">🐾 Seguras para pets</button>` : "") +
       `<span class="chip-sep" aria-hidden="true"></span>` +
       (temNatal ? `<button class="chip chip-natal" data-f="natal">🎄 Presentes de Natal</button>` : "") +
       FAIXAS.map((x) => `<button class="chip chip-gift" data-f="${x.f}">${x.label}</button>`).join("");
@@ -218,6 +220,7 @@
     if (f == null) return { tipo: "cat", valor: "todos" };
     if (typeof f === "object") return f;
     if (f === "natal") return { tipo: "natal" };
+    if (f === "pets") return { tipo: "pet" };
     if (f === "especiais") return { tipo: "faixa", min: 500 };
     if (f.startsWith("faixa:")) {
       const [lo, hi] = f.slice(6).split("-").map(Number);
@@ -233,6 +236,7 @@
     const ehFolhagem = (c) => ["dentro", "ambos", "arlivre"].includes(c);
     const visiveis = PRODUCTS.filter((p) => !p.oculto);
     if (f.tipo === "natal") return visiveis.filter((p) => p.natal);
+    if (f.tipo === "pet") return visiveis.filter((p) => p.categoria !== "suporte" && p.pet === "safe");
     if (f.tipo === "faixa") {
       // faixas de preço não incluem suportes (acessórios)
       let r = visiveis.filter((p) => p.categoria !== "suporte" && menorPreco(p) != null);
@@ -257,7 +261,7 @@
       grid.innerHTML = `<p class="grid-empty">Nenhuma peça nesta faixa no momento. 🌿</p>`;
       return;
     }
-    const comSecoes = f.tipo === "natal" || f.tipo === "faixa" ||
+    const comSecoes = f.tipo === "natal" || f.tipo === "faixa" || f.tipo === "pet" ||
       (f.tipo === "cat" && (f.valor === "todos" || f.valor === "folhagens"));
     if (comSecoes) {
       let html = "", secao = null;

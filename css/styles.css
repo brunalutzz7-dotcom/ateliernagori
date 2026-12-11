@@ -176,6 +176,10 @@ h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); }
 .chip-natal { border-color: #9c2b2b; color: #9c2b2b; font-weight: 600; }
 .chip-natal:hover { border-color: #7f1f1f; color: #7f1f1f; }
 .chip-natal.active { background: #9c2b2b; border-color: #9c2b2b; color: #fff; }
+/* chip "seguras para pets" */
+.chip-pet { border-color: #3f6a34; color: #3f6a34; font-weight: 600; }
+.chip-pet:hover { border-color: #2f5226; color: #2f5226; }
+.chip-pet.active { background: #3f6a34; border-color: #3f6a34; color: #fff; }
 .product-grid .grid-empty { grid-column: 1 / -1; text-align: center; color: var(--ink-soft); padding: 2.4rem 0; }
 
 /* ---- Grid de produtos ---- */
@@ -563,6 +567,9 @@ body { letter-spacing: .004em; }
 .chip-natal { border-color: #9c2b2b; color: #9c2b2b; }
 .chip-natal:hover { border-color: #7f1f1f; color: #7f1f1f; }
 .chip-natal.active { background: #9c2b2b; border-color: #9c2b2b; color: #fff; }
+.chip-pet { border-color: #3f6a34; color: #3f6a34; }
+.chip-pet:hover { border-color: #2f5226; color: #2f5226; }
+.chip-pet.active { background: #3f6a34; border-color: #3f6a34; color: #fff; }
 .cart-btn, .ig-btn, .nav-toggle { border-radius: 4px; background: transparent; }
 .cart-btn:hover, .ig-btn:hover { background: var(--sand-lt); }
 .ig-btn:hover { color: var(--ink); }
