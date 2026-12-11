@@ -43,6 +43,7 @@ const ATELIE = {
   "maranta-cascavel": 1,
   "mini-jiboia": 1,
   "bonsai-crassula-hobbit": 1,
+  "espada-sao-jorge": 3,
   "pata-de-elefante": 1,
   "mini-tuia-natal": 1,
   "mini-costela-adao": 1,
