@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v185 · Mini Terrário (R$135) cadastrado</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v186 · Anúncio de Natal lançado no Marketing</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -3039,7 +3039,7 @@ function mktAgg(d0,d1){
   M.forEach(m=>{ a.invest+=mktNum(m.investido); a.alcance+=mktNum(m.alcance); a.impr+=mktNum(m.impressoes); a.cliques+=mktNum(m.cliques); a.conversas+=mktNum(m.conversas); a.interess+=mktNum(m.interessados);
     const f=mktNum(m.frequencia), al=mktNum(m.alcance); if(f>0){ if(al>0){fs+=f*al;fw+=al;} simples+=f; nf++; } });
   // Soma também os anúncios já rodados (histórico fixo), pelos quais a data de início cai no período:
-  ADS_HIST.forEach(ad=>{ const x=new Date(ad.ini+"T12:00:00"); if(x>=d0&&x<d1){ a.invest+=mktNum(ad.gasto); a.alcance+=mktNum(ad.alc); a.impr+=mktNum(ad.impr); a.cliques+=mktNum(ad.clk); } });
+  ADS_HIST.forEach(ad=>{ const x=new Date(ad.ini+"T12:00:00"); if(x>=d0&&x<d1){ a.invest+=mktNum(ad.gasto); a.alcance+=mktNum(ad.alc); a.impr+=mktNum(ad.impr); a.cliques+=mktNum(ad.clk); a.conversas+=mktNum(ad.conv); } });
   a.freq = fw>0 ? fs/fw : (a.alcance>0&&a.impr>0 ? a.impr/a.alcance : (nf>0?simples/nf:0));
   const V=(VENDAS||[]).filter(v=>MKT_ONLINE.includes(v.canal) && (function(){const x=new Date(v.criado_em);return x>=d0&&x<d1;})());
   a.fat=0;a.qtd=0;a.custoProd=0;
@@ -3185,6 +3185,7 @@ const ADS_HIST=[
   {n:"9 · Que tal surpreender — Cópia", ini:"2026-11-08", fim:"2026-11-15", gasto:153.21, alc:19068, impr:22685, clk:1456, pub:"Brasil, mulheres"},
   {n:"7 · Presentear com natureza", ini:"2026-11-11", fim:"2026-11-20", gasto:179.90, alc:20733, impr:27274, clk:1127, pub:"Curitiba +13km"},
   {n:"6 · Existem presentes que encantam", ini:"2026-11-23", fim:"2026-11-25", gasto:26.41, alc:3780, impr:4175, clk:153, pub:"Curitiba (pausado)"},
+  {n:"10 · Anúncio de Natal (Tuias)", ini:"2026-11-30", fim:"2026-12-07", gasto:104.54, alc:0, impr:5499, clk:185, conv:24, pub:"Natal · Tuias (pós-direcionamento)"},
 ];
 function mktVendasNoPeriodo(ini,fim){
   const d0=new Date(ini+"T00:00:00"), d1=new Date(fim+"T23:59:59");
