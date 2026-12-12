@@ -18,7 +18,7 @@ m._compile(code, path.join(ROOT, "js/products.js"));
 const PRODUCTS = m.exports.PRODUCTS;
 const bases = fs.readdirSync(path.join(ROOT, "assets/bases"));
 
-const SNAP = "10/12/2026";
+const SNAP = "12/12/2026";
 const TETO = 250;
 
 // --- PLANTAS: id -> unidades no ateliê (total - café) nesta data. >=1 entra. ---
@@ -40,7 +40,7 @@ const ATELIE = {
   "monstera-adansonii": 2,
   "mini-aglaonema-rosa-verde": 2,
   "maranta-triostar": 5,
-  "maranta-cascavel": 1,
+  // "maranta-cascavel": 1,  // estoque 0 (12/12) — removida do catálogo
   "mini-jiboia": 1,
   "bonsai-crassula-hobbit": 1,
   "espada-sao-jorge": 3,
