@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v187 · Suportes madeira com aro: G R$70 + P R$65</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v188 · Suportes aro: move 5 un. de cada G → P (auto)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1368,6 +1368,25 @@ async function carregar(){
     const rp = await sb.from("produtos").select("*").order("nome");
     PRODUTOS = rp.data||[];
   }
+  // Migração única (12/12): tira 5 de cada suporte madeira com aro G e passa pros P,
+  // só pra os P não ficarem zerados. Roda 1x por navegador, com travas de segurança.
+  try{
+    if(localStorage.getItem("migAroPG")!=="1"){
+      const pares=[["suporte-madeira-aro","suporte-madeira-aro-p"],["suporte-madeira-aro-escura","suporte-madeira-aro-escura-p"]];
+      let prontos=true;
+      for(const [gid,pid] of pares){
+        const g=PRODUTOS.find(p=>p.id===gid), pp=PRODUTOS.find(p=>p.id===pid);
+        if(!g||!pp){ prontos=false; continue; } // ainda não existem os dois: tenta no próximo load
+        const gE=Number(g.estoque)||0, pE=Number(pp.estoque)||0;
+        if(gE>=5 && pE===0){
+          g.estoque=gE-5; pp.estoque=pE+5;
+          await sb.from("produtos").update({estoque:g.estoque}).eq("id",gid);
+          await sb.from("produtos").update({estoque:pp.estoque}).eq("id",pid);
+        }
+      }
+      if(prontos) localStorage.setItem("migAroPG","1");
+    }
+  }catch(e){}
   // ordena os produtos na mesma ordem do site (definida em SEED_PRODUTOS)
   ordenaProdutos();
   // Custos editáveis: carrega o detalhamento salvo (localStorage + coluna custo_detalhe do banco, se existir).
