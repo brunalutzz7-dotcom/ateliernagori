@@ -232,7 +232,7 @@ src="https://www.facebook.com/tr?id=4636199116634803&ev=PageView&noscript=1"
  <header><div class="mark">✿</div><h1>Peças do Ateliê</h1><div class="sub">Atelier Nagori · até R$ 250 · pronta-entrega</div><p class="intro">As kokedamas e plantas de <b>até R$ 250</b> que estão <b>no ateliê agora</b>, prontas para levar — e, no final, os <b>suportes disponíveis</b> pra você montar tudo junto. Cada planta com seu significado e o aviso de segurança para os <b>bichinhos</b>. 🐾</p></header>
  ${sections}
  ${suportesSec}
- <p class="note">🌿 Quer ver tudo? Confira o <a href="/catalogo/">catálogo completo</a> ou o <a href="/catalogo-suportes/">catálogo de suportes</a>.</p>
+ <p class="note">🌿 Quer ver tudo? Confira o <a href="/catalogo-completo/">catálogo completo</a> ou o <a href="/catalogo-suportes/">catálogo de suportes</a>.</p>
  <div class="cta"><a href="${wa}" target="_blank" rel="noopener">Falar no WhatsApp 🌿</a><p class="foot">Atelier Nagori · Curitiba/PR · Loja física no Jardim do Bosque Gastronomia<br>Enviamos para todo o Brasil · em Curitiba, no mesmo dia</p></div>
 </div>
 </body>
