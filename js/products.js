@@ -38,7 +38,7 @@ function fotoEmBreve() {
 }
 
 /* Versão das fotos: incremente ao trocar qualquer imagem para o navegador buscar a nova (evita cache). */
-const ASSET_V = "248";
+const ASSET_V = "249";
 const IMG = (id) => `assets/produtos/${id}.jpg?v=${ASSET_V}`;
 
 /* Categorias (seções do catálogo) ------------------------------------- */
@@ -74,6 +74,8 @@ const PRODUCTS = [
     descricao: "Uma esfera de vidro suspensa com uma Rhipsalis (cacto-macarrão) pendendo pra fora, sobre um leito de musgo, pedrinhas e cristais naturais — quartzo, calcita e pedra-do-sol. A folhagem cai leve enquanto as pedras captam a luz. Peça pequena, delicada e cheia de presença — cada montagem é única.", significado: "名残 — o que permanece. Um jardinzinho de bolso que guarda a calma em pouquíssimo espaço.", preco: 135, img: IMG("mini-terrario") },
   { id: "cupula-kokedama", nome: "Cúpula de Kokedama", especie: "Kokedama sob redoma de vidro · composição única", categoria: "dentro", ambiente: "interno", pet: "safe",
     descricao: "Uma kokedama guardada sob uma redoma de vidro, sobre base de madeira com pedrinhas. A cúpula ajuda a manter a umidade e emoldura a peça como um objeto precioso — linda em mesas, aparadores e recepções. Cada arranjo é montado à mão e é único.", significado: "名残 — o que permanece. Sob o vidro, um instante de natureza guardado com cuidado.", preco: 270, img: IMG("cupula-kokedama") },
+  { id: "terrario-cilindro-luz", nome: "Terrário Iluminado", especie: "Kokedama de Hypoestes suspensa em vidro, com base de ferro e madeira e luz embutida · peça única", categoria: "dentro", ambiente: "interno", pet: "safe",
+    descricao: "A versão mais elaborada do nosso terrário: uma kokedama de Hypoestes (planta-mosaico) suspensa dentro de um alto cilindro de vidro, sobre um leito de musgo, pedrinhas e cristais. A peça descansa sobre uma base de ferro e madeira com luz embutida, que acende o vidro e faz a folhagem brilhar — linda de dia e ainda mais à noite. Peça de vitrine, imponente e única em cada montagem.", significado: "名残 — o que permanece. Um jardim suspenso e iluminado, lembrança de que a beleza vive no instante que fica.", preco: 365, img: IMG("terrario-cilindro-luz") },
   { id: "aglaonema-vermelha", nome: "Aglaonema Vermelha", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhagem de vermelho intenso sobre o verde, cor viva o ano inteiro sem depender de flor. Fácil de cuidar, gosta de luz indireta.", significado: "Conhecida como planta da sorte: simboliza prosperidade e boas energias, atraindo fortuna para a casa.", preco: 200, img: IMG("aglaonema-vermelha") },
   { id: "aglaonema-branca-rosada", nome: "Aglaonema Rosa", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
