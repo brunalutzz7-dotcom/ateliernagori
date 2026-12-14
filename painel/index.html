@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v190 · Anúncios 8–12/12 no Marketing (venda do site no período)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v190 · Atribuição por canal: A=site, B=WhatsApp</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -3205,13 +3205,13 @@ const ADS_HIST=[
   {n:"7 · Presentear com natureza", ini:"2026-11-11", fim:"2026-11-20", gasto:179.90, alc:20733, impr:27274, clk:1127, pub:"Curitiba +13km"},
   {n:"6 · Existem presentes que encantam", ini:"2026-11-23", fim:"2026-11-25", gasto:26.41, alc:3780, impr:4175, clk:153, pub:"Curitiba (pausado)"},
   {n:"10 · Anúncio de Natal (Tuias)", ini:"2026-11-30", fim:"2026-12-07", gasto:104.54, alc:0, impr:5499, clk:185, conv:24, pub:"Natal · Tuias (pós-direcionamento)"},
-  {n:"11 · Há detalhes que transformam", ini:"2026-12-08", fim:"2026-12-12", gasto:66.03, alc:7285, impr:8542, clk:245, pub:"Post impulsionado · tráfego"},
-  {n:"12 · Um Natal ainda mais vivo", ini:"2026-12-08", fim:"2026-12-12", gasto:59.95, alc:1184, impr:1670, conv:4, pub:"Post impulsionado · conversas"},
+  {n:"11 · Há detalhes que transformam", ini:"2026-12-08", fim:"2026-12-12", gasto:66.03, alc:7285, impr:8542, clk:245, canal:"site", pub:"Post impulsionado · tráfego (link do site)"},
+  {n:"12 · Um Natal ainda mais vivo", ini:"2026-12-08", fim:"2026-12-12", gasto:59.95, alc:1184, impr:1670, conv:4, canal:"whatsapp", pub:"Post impulsionado · conversas (só tuias)"},
 ];
-function mktVendasNoPeriodo(ini,fim){
+function mktVendasNoPeriodo(ini,fim,canal){
   const d0=new Date(ini+"T00:00:00"), d1=new Date(fim+"T23:59:59");
   let q=0,val=0;
-  (VENDAS||[]).forEach(v=>{ if(!MKT_ONLINE.includes(v.canal)) return; const x=new Date(v.criado_em); if(x>=d0&&x<=d1){ q+=mktNum(v.quantidade)||1; val+=mktNum(v.valor); } });
+  (VENDAS||[]).forEach(v=>{ if(!MKT_ONLINE.includes(v.canal)) return; if(canal && v.canal!==canal) return; const x=new Date(v.criado_em); if(x>=d0&&x<=d1){ q+=mktNum(v.quantidade)||1; val+=mktNum(v.valor); } });
   return {q,val};
 }
 function renderMktPorAnuncio(){
@@ -3219,7 +3219,7 @@ function renderMktPorAnuncio(){
   const dBR=iso=>{ const p=iso.split("-"); return p[2]+"/"+p[1]; };
   let totV=0,totQ=0,totG=0;
   const html=ADS_HIST.map(a=>{
-    const s=mktVendasNoPeriodo(a.ini,a.fim); const roas=a.gasto>0?s.val/a.gasto:0;
+    const s=mktVendasNoPeriodo(a.ini,a.fim,a.canal); const roas=a.gasto>0?s.val/a.gasto:0;
     totV+=s.val; totQ+=s.q; totG+=a.gasto;
     const cor = s.val>0 ? (roas>=1?"#2e7d32":"#b8860b") : "#b3261e";
     return `<div class="item"><div style="flex:1">
