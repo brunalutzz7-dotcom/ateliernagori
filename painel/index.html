@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v191 · Terrário Iluminado (R$365) no site + painel</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v192 · Total da venda (peças + frete) no lançamento e no histórico</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -2754,6 +2754,12 @@ function renderItensVenda(){
     h+=`<div class="item small muted"><span>↳ repasse motorista</span><span>− ${BRL(fc.repasse)}</span></div>`;
     h+=`<div class="item" style="font-weight:600;color:${fc.sobra<0?'var(--terra)':'var(--moss)'}"><span>Sobra de frete</span><span>${BRL(fc.sobra)}</span></div>`;
   }
+  // Total que o cliente paga (peças + frete) — pra bater com o comprovante.
+  // Só aparece quando há frete; sem frete, o "Total" acima já é esse valor.
+  if(fc.cobrado>0){
+    h+=`<div class="item" style="font-weight:800;font-size:1.08em;color:#1e7a44;border-top:2px solid var(--moss);margin-top:6px;padding-top:8px"><span>💰 Total a cobrar do cliente</span><span>${BRL(t.valor + fc.cobrado)}</span></div>`;
+    h+=`<div class="item small muted" style="border-top:none;padding-top:0;margin-top:-2px"><span>↳ peças ${BRL(t.valor)} + frete ${BRL(fc.cobrado)}</span><span></span></div>`;
+  }
   el("vResumo").innerHTML=h;
 }
 // frete da entrega: a cliente cobra do cliente e repassa (quase tudo) ao motorista
@@ -2852,19 +2858,60 @@ const CANAL_LABEL={loja:"🏪 Loja",feira:"🎪 Feira",cafe:"☕ Café",site:"�
 function renderVendas(){
   const lista = CAFE_MODE ? (VENDAS||[]).filter(v=>v.canal==="cafe") : (VENDAS||[]);
   if(!lista.length){ el("listaVendas").textContent = CAFE_MODE ? "Nenhuma venda do café ainda." : "Nenhuma venda registrada ainda."; return; }
-  el("listaVendas").innerHTML = lista.slice(0,40).map(v=>{
-    const d=new Date(v.criado_em).toLocaleDateString("pt-BR");
-    const lucro=(v.custo!=null)? Number(v.valor||0)-Number(v.custo||0) : null;
-    const ehCafe=v.canal==="cafe";
+  // Agrupa as peças lançadas na MESMA venda (mesmo criado_em + canal = um lançamento só)
+  const grupos=[], idx={};
+  for(const v of lista){
+    const k=(v.criado_em||"")+"|"+(v.canal||"");
+    if(idx[k]==null){ idx[k]=grupos.length; grupos.push([]); }
+    grupos[idx[k]].push(v);
+  }
+  let usados=0; const out=[];
+  for(const g of grupos){ if(usados>=40) break; usados+=g.length; out.push(cardVenda(g)); }
+  el("listaVendas").innerHTML = out.join("");
+}
+function cardVenda(g){
+  const v0=g[0];
+  const d=new Date(v0.criado_em).toLocaleDateString("pt-BR");
+  const ehCafe=v0.canal==="cafe";
+  const canalPill=`<span class="pill ${v0.canal}">${CANAL_LABEL[v0.canal]||v0.canal}</span>`;
+  const frete=g.reduce((a,v)=>a+Number(v.frete||0),0);
+  const totalVenda=g.reduce((a,v)=>a+Number(v.valor||0),0)+frete;
+  const temCusto=g.some(v=>v.custo!=null);
+  const lucro=temCusto? g.reduce((a,v)=>a+(v.custo!=null?Number(v.valor||0)-Number(v.custo||0):0),0):null;
+  const luTxt=(v)=>{ const lu=(v.custo!=null)?Number(v.valor||0)-Number(v.custo||0):null;
+    return CAFE_MODE?"":(lu!=null?`<div class="small lucro ${lu<0?'neg':''}">lucro ${BRL(lu)}</div>`:`<div class="small muted">sem custo</div>`); };
+  // caso simples: 1 peça e sem frete → igual antes
+  if(g.length===1 && !frete){
+    const v=g[0];
     return `<div class="item"${ehCafe?' style="background:#faf2e6;border-radius:8px"':''}>
       <div><div>${ehCafe?"☕ ":""}${v.quantidade>1?v.quantidade+"× ":""}${v.produto_nome||""}</div>
-        <div class="small muted">${d} · <span class="pill ${v.canal}">${CANAL_LABEL[v.canal]||v.canal}</span>${v.obs?" · "+v.obs:""}</div></div>
+        <div class="small muted">${d} · ${canalPill}${v.obs?" · "+v.obs:""}</div></div>
       <div style="text-align:right">
-        <div>${BRL(v.valor)}</div>
-        ${CAFE_MODE?"":(lucro!=null?`<div class="small lucro ${lucro<0?'neg':''}">lucro ${BRL(lucro)}</div>`:`<div class="small muted">sem custo</div>`)}
+        <div>${BRL(v.valor)}</div>${luTxt(v)}
         <button class="btn mini sec" style="margin-top:4px" onclick="excluirVenda(${v.id})">excluir</button>
       </div></div>`;
-  }).join("");
+  }
+  // venda com várias peças, ou 1 peça com frete → card com TOTAL da venda
+  const titulo = g.length>1 ? `Venda · ${g.length} peças` : (v0.produto_nome||"Venda");
+  const header = `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:4px">
+      <div><div style="font-weight:600">${ehCafe?"☕ ":""}${titulo}</div>
+        <div class="small muted">${d} · ${canalPill}</div></div>
+      <div style="text-align:right;white-space:nowrap">
+        <div class="small muted">total da venda</div>
+        <div style="font-weight:800;font-size:1.12em;color:#1e7a44">${BRL(totalVenda)}</div></div></div>`;
+  const sub = g.map(v=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)">
+      <div style="flex:1;min-width:0"><div>${v.quantidade>1?v.quantidade+"× ":""}${v.produto_nome||""}</div>
+        ${v.obs?`<div class="small muted">${v.obs}</div>`:""}</div>
+      <div style="text-align:right;white-space:nowrap">
+        <div>${BRL(v.valor)}</div>${luTxt(v)}
+        <button class="btn mini sec" style="margin-top:3px" onclick="excluirVenda(${v.id})">excluir</button>
+      </div></div>`).join("");
+  const foot = (frete>0 || (!CAFE_MODE&&lucro!=null&&g.length>1))
+    ? `<div class="small muted" style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);margin-top:4px;padding-top:6px">
+        <span>${frete>0?`🚚 inclui frete ${BRL(frete)}`:""}</span>
+        <span>${(!CAFE_MODE&&lucro!=null&&g.length>1)?`lucro total ${BRL(lucro)}`:""}</span></div>` : "";
+  return `<div class="item" style="display:block;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:10px;${ehCafe?'background:#faf2e6;':''}">
+      ${header}${sub}${foot}</div>`;
 }
 async function excluirVenda(id){
   if(!confirm("Excluir esta venda? O estoque volta a subir.")) return;
