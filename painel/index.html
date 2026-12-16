@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v192 · Total da venda (peças + frete) no lançamento e no histórico</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v193 · Corrige estoque inflado das colunas (restock somava por aparelho)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -971,8 +971,8 @@ const CAT_LABEL={musgo:"Musgo",embalagem:"Embalagem (kit)",adubo:"Adubo folhagem
 // Pedidos de suporte/base que já foram lançados (somam no estoque uma vez por aparelho).
 // Também aparecem no quadro "Pedidos de suporte recebidos" (aba Compras). Mantido pela Bruna + Claude.
 const PEDIDOS_SUPORTE=[
-  { id:"pedido-mobili-1312", numero:"1326", data:"2026-10-14", fornecedor:"Mobili", itens:{ "suporte-madeira-aro":17, "suporte-madeira-aro-escura":14 } },
-  { id:"pedido-colunas-aros-20261109", numero:"02", data:"2026-11-03", fornecedor:"o Kokedama", frete:90, freteObs:"VIA BUSLOG", itens:{ "suporte-coluna-preta-80":2, "suporte-coluna-bronze-80":2, "suporte-coluna-dourada-80":1, "suporte-aros-dourado":2, "suporte-aros-preto":2, "suporte-aros-cobre":2 } },
+  { id:"pedido-mobili-1312", aplicado:true, numero:"1326", data:"2026-10-14", fornecedor:"Mobili", itens:{ "suporte-madeira-aro":17, "suporte-madeira-aro-escura":14 } },
+  { id:"pedido-colunas-aros-20261109", aplicado:true, numero:"02", data:"2026-11-03", fornecedor:"o Kokedama", frete:90, freteObs:"VIA BUSLOG", itens:{ "suporte-coluna-preta-80":2, "suporte-coluna-bronze-80":2, "suporte-coluna-dourada-80":1, "suporte-aros-dourado":2, "suporte-aros-preto":2, "suporte-aros-cobre":2 } },
   // só histórico (já estava no estoque) — não dá baixa; só registra o pedido e o frete
   { id:"pedido-okokedama-20260929", numero:"01", data:"2026-09-29", fornecedor:"o Kokedama", frete:85, freteObs:"VIA BUSLOG", soHistorico:true, linhas:[
     { nome:"Retangular Metálico 20x20x45 · Aro 12 cm · Dourado/Bronze/Preto", qtd:3 },
@@ -1422,14 +1422,18 @@ async function carregar(){
       await Promise.all(estNovos.map(p=>sb.from("produtos").update({estoque:p.estoque}).eq("id",p.id)));
     }
   }catch(e){}
-  // Reposição de estoque (pedidos recebidos) — SOMA no estoque atual, uma vez por aparelho
+  // Reposição de estoque (pedidos recebidos) — SOMA no estoque atual.
+  // ⚠️ A trava ficava no localStorage (por aparelho), mas o estoque é na nuvem
+  // (compartilhado). Abrir o app em outro celular/navegador re-somava o pedido e
+  // inflava o estoque. Agora pedidos já aplicados levam aplicado:true e NUNCA mais
+  // somam. Pedido novo: marque aplicado:true assim que confirmar que entrou no estoque.
   try{
     const RESTOCK=PEDIDOS_SUPORTE;
     const feitos=new Set(JSON.parse(localStorage.getItem("restockAN")||"[]"));
     const ups=[];
     for(const r of RESTOCK){
       if(!r.itens || !Object.keys(r.itens).length) continue; // só histórico (sem baixa no estoque ainda)
-      if(feitos.has(r.id)) continue;
+      if(r.aplicado || feitos.has(r.id)) continue; // já entrou no estoque — não soma de novo
       for(const [pid,qtd] of Object.entries(r.itens)){
         const p=PRODUTOS.find(x=>x.id===pid);
         if(p){ p.estoque=Number(p.estoque||0)+Number(qtd); ups.push(sb.from("produtos").update({estoque:p.estoque}).eq("id",pid)); }
@@ -1437,6 +1441,21 @@ async function carregar(){
       feitos.add(r.id);
     }
     if(ups.length){ await Promise.all(ups); localStorage.setItem("restockAN", JSON.stringify([...feitos])); }
+  }catch(e){}
+  // Correção única do excesso causado pelo bug acima (colunas de ferro infladas).
+  // Só ENCOLHE quando está acima do valor físico real — nunca aumenta, nunca mexe
+  // num item já certo. Roda uma vez por aparelho; como é absoluto, repetir não faz mal.
+  try{
+    if(!localStorage.getItem("fixEstoqueColunas1216")){
+      const CORR={ "suporte-coluna-bronze-80":2, "suporte-coluna-dourada-80":2, "suporte-coluna-preta-80":2 };
+      const ups=[];
+      for(const [id,certo] of Object.entries(CORR)){
+        const p=PRODUTOS.find(x=>x.id===id);
+        if(p && Number(p.estoque||0)>certo){ p.estoque=certo; ups.push(sb.from("produtos").update({estoque:certo}).eq("id",id)); }
+      }
+      if(ups.length) await Promise.all(ups);
+      localStorage.setItem("fixEstoqueColunas1216","1");
+    }
   }catch(e){}
   await loadCafe();
   await loadAcertos();
