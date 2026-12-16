@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v193 · Corrige estoque inflado das colunas (restock somava por aparelho)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v194 · Corrige estoque inflado de colunas + aros (restock somava por aparelho)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1445,16 +1445,19 @@ async function carregar(){
   // Correção única do excesso causado pelo bug acima (colunas de ferro infladas).
   // Só ENCOLHE quando está acima do valor físico real — nunca aumenta, nunca mexe
   // num item já certo. Roda uma vez por aparelho; como é absoluto, repetir não faz mal.
+  // O pedido 02 (colunas+aros) foi re-somado 3× a mais. Valor certo = inflado − 3×qtd:
+  // colunas → 2 cada; aros (qtd 2 cada) → dourado 7, preto 5, cobre 6.
   try{
-    if(!localStorage.getItem("fixEstoqueColunas1216")){
-      const CORR={ "suporte-coluna-bronze-80":2, "suporte-coluna-dourada-80":2, "suporte-coluna-preta-80":2 };
+    if(!localStorage.getItem("fixEstoqueSuportes1216b")){
+      const CORR={ "suporte-coluna-bronze-80":2, "suporte-coluna-dourada-80":2, "suporte-coluna-preta-80":2,
+                   "suporte-aros-dourado":7, "suporte-aros-preto":5, "suporte-aros-cobre":6 };
       const ups=[];
       for(const [id,certo] of Object.entries(CORR)){
         const p=PRODUTOS.find(x=>x.id===id);
         if(p && Number(p.estoque||0)>certo){ p.estoque=certo; ups.push(sb.from("produtos").update({estoque:certo}).eq("id",id)); }
       }
       if(ups.length) await Promise.all(ups);
-      localStorage.setItem("fixEstoqueColunas1216","1");
+      localStorage.setItem("fixEstoqueSuportes1216b","1");
     }
   }catch(e){}
   await loadCafe();
