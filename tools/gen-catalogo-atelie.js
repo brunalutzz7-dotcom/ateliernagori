@@ -35,7 +35,7 @@ const ATELIE = {
   "maranta-triostar-grande": 2,
   "alocasia-golden-bone": 3,
   "aspargo-melindre": 1,
-  "avenca": 1,
+  // "avenca": 1,  // retirada do catálogo a pedido da Bruna (17/12)
   "lirio-da-paz": 1,
   "monstera-adansonii": 2,
   "mini-aglaonema-rosa-verde": 2,
