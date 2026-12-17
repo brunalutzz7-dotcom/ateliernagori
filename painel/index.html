@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v198 · Café: adicionar à venda direto da grade, com quantidade</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v199 · Acesso: só admin mexe no café; outros logins = modo café</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -842,16 +842,14 @@ function show(id){ ["painel","graficos","financeiro","vendas","cafe","compras","
 
 // ---------- Modo café (atendente) + atualização ao vivo ----------
 let CAFE_MODE=false;
+// SÓ estes e-mails têm acesso total (admin). QUALQUER outro login entra
+// automaticamente no modo café restrito — não tira nem envia peças do café,
+// só registra vendas. Seguro por padrão: e-mail novo/desconhecido já entra
+// restrito, sem depender de como o e-mail é escrito nem de atalho na URL.
+const ADMIN_EMAILS = ["brunalutzz7@gmail.com"];
 function computeMode(email){
-  let sticky=false;
-  try{
-    const u=new URLSearchParams(location.search);
-    if(u.has("cafe")) localStorage.setItem("anCafe","1");
-    if(u.has("admin")) localStorage.removeItem("anCafe");
-    sticky = localStorage.getItem("anCafe")==="1";
-  }catch(e){}
-  const em=(email||"").toLowerCase();
-  CAFE_MODE = sticky || em.indexOf("cafe")===0;
+  const em=(email||"").trim().toLowerCase();
+  CAFE_MODE = !ADMIN_EMAILS.includes(em);   // não-admin = modo café
 }
 function applyMode(){
   const ocultar = CAFE_MODE ? ["painel","graficos","financeiro","vendas","compras","estoque","custos","marketing","conteudo","semana"] : [];
