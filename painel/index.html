@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v195 · Novo suporte: taça preta (R$75 · custo R$26 · 2 em estoque)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v196 · Tirar do café: escolher quantas unidades (não só todas)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1766,7 +1766,18 @@ function renderCafeHistoricoVendas(){
       + arr.map(itemHTML).join(""); }).join("");
   box.innerHTML = mini + html;
 }
-function cafeTirarConfirm(id){ if(!CAFE[id]) return; if(confirm(`Tirar ${CAFE[id].qtd}× ${cafeNome(id)} do café?`)) cafeTira(id, CAFE[id].qtd); }
+function cafeTirarConfirm(id){
+  if(!CAFE[id]) return;
+  const tot=Number(CAFE[id].qtd)||0;
+  if(tot<=1){ if(confirm(`Tirar ${tot}× ${cafeNome(id)} do café?`)) cafeTira(id, tot); return; }
+  // Mais de uma unidade: pergunta quantas tirar (padrão 1). Vazio/0 = cancela.
+  const resp=prompt(`Quantas unidades de "${cafeNome(id)}" tirar do café?\nTem ${tot} no café — digite de 1 a ${tot} (ou ${tot} para tirar todas).`, "1");
+  if(resp===null) return;
+  let n=parseInt(String(resp).replace(/[^\d]/g,""),10);
+  if(!n || n<=0) return;
+  if(n>tot) n=tot;
+  cafeTira(id, n);
+}
 // ---- Vendeu no café: registra a venda (canal café, com taxas) e tira do café ----
 let cvId=null;
 function venderNoCafe(id){ if(!CAFE[id]) return; cvId=id;
