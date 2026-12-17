@@ -1,0 +1,132 @@
+// Gera /catalogo-pet/index.html — só as peças NÃO TÓXICAS para animais
+// (pet:"safe"), com estoque, sem limite de preço. Mesmo visual do catálogo
+// completo. Dados vêm de js/products.js (não oculto, não suporte, pet safe).
+// Uso: node tools/gen-catalogo-pet.js
+const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
+
+let code = fs.readFileSync(path.join(ROOT, "js/products.js"), "utf8");
+code += "\nmodule.exports={PRODUCTS,ASSET_V};";
+const M = require("module");
+const m = new M("");
+m.paths = M._nodeModulePaths(ROOT);
+m._compile(code, path.join(ROOT, "js/products.js"));
+const PRODUCTS = m.exports.PRODUCTS;
+
+const BRL = (n) => "R$ " + Number(n).toLocaleString("pt-BR");
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const items = PRODUCTS
+  .filter((p) => !p.oculto && p.categoria !== "suporte" && p.pet === "safe")
+  .map((p) => {
+    const img = (p.imgs && p.imgs[0]) || p.img;
+    if (!img) { console.log("!! sem foto:", p.id); return null; }
+    return { id: p.id, nome: p.nome, especie: p.especie || "", preco: p.preco, img,
+      pet: p.pet, significado: p.significado || "", natal: !!p.natal,
+      encomenda: !!p.encomenda, ambiente: p.ambiente, cat: p.categoria };
+  })
+  .filter(Boolean);
+
+const secOrder = [
+  { key: "dentro", titulo: "Para dentro de casa", test: (x) => x.cat === "dentro" },
+  { key: "ambos", titulo: "Dentro ou fora de casa", test: (x) => x.cat === "ambos" },
+  { key: "bonsai", titulo: "Bonsais", test: (x) => x.cat === "bonsai" },
+  { key: "grande", titulo: "Grande porte", test: (x) => x.cat === "grande" },
+];
+
+const ambBadge = (a) => {
+  if (!a) return "";
+  const t = a === "interno" ? "interior" : a === "externo" ? "sol" : "interior ou meia-sombra";
+  return `<div class="amb">${t}</div>`;
+};
+
+const card = (x) => {
+  const natal = x.natal ? '<div class="natal">✦ Edição de Natal</div>' : "";
+  const enc = x.encomenda ? '<div class="enc">✦ Sob encomenda</div>' : "";
+  const sig = x.significado ? `<p class="sig">${esc(x.significado)}</p>` : "";
+  const esp = x.especie ? `<div class="esp">${esc(x.especie)}</div>` : "";
+  return `<article class="card"><img src="/${x.img}" alt="${esc(x.nome)}" loading="lazy"><div class="cb"><h3>${esc(x.nome)}</h3>${esp}<div class="pz">${BRL(x.preco)}</div>${sig}<div class="tags">${ambBadge(x.ambiente)}<div class="pet safe">🐾 Seguro para pets</div></div>${natal}${enc}</div></article>`;
+};
+
+const sections = secOrder
+  .map((s) => {
+    const list = items.filter(s.test).sort((a, b) => b.preco - a.preco);
+    if (!list.length) return "";
+    return `<section><h2>${s.titulo}</h2><div class="grid">${list.map(card).join("")}</div></section>`;
+  })
+  .join("\n");
+
+const CSS = `:root{--bg:#f3efe6;--surface:#fffdf8;--fg:#2d2a24;--muted:#6f6857;--moss:#5c8a4a;--moss-deep:#3f6a34;--terra:#9c5a2b;--gold:#b8923f;--line:#e6dfce;--serif:"Cormorant Garamond",Georgia,serif;--sans:"Inter",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1915;--surface:#26231d;--fg:#ece7da;--muted:#a9a08c;--moss:#7bae63;--moss-deep:#a6d68c;--terra:#d59a6a;--gold:#d7b45f;--line:#3a362d;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.5}img{max-width:100%}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{text-align:center;padding:2.4rem 0 1rem}.mark{font-size:1.6rem;color:var(--moss-deep)}
+header h1{font-family:var(--serif);font-weight:600;font-size:2.7rem;margin:.2rem 0 .1rem;color:var(--moss-deep)}
+header .sub{font-family:var(--serif);font-style:italic;color:var(--terra);font-size:1.2rem}
+.intro{color:var(--muted);max-width:62ch;margin:.8rem auto 0;text-align:center;font-size:.98rem}
+section{margin-top:2rem}section h2{font-family:var(--serif);font-weight:600;font-size:1.7rem;color:var(--moss-deep);border-bottom:1px solid var(--line);padding-bottom:.3rem;margin-bottom:1rem}
+.subnote{color:var(--muted);font-size:.92rem;margin:-.4rem 0 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card>img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#f3efe6}
+.cb{padding:.75rem .85rem .95rem;display:flex;flex-direction:column;gap:.28rem}
+.cb h3{margin:0;font-family:var(--serif);font-weight:600;font-size:1.18rem;line-height:1.15}
+.esp{color:var(--muted);font-size:.78rem;font-style:italic;margin-top:-.1rem}
+.pz{color:var(--moss-deep);font-weight:700;font-size:1.05rem}
+.sig{color:var(--fg);opacity:.82;font-family:var(--serif);font-style:italic;font-size:.98rem;line-height:1.35;margin:.15rem 0 .1rem}
+.tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.15rem}
+.amb{font-size:.72rem;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:.1rem .55rem}
+.pet{font-size:.74rem;display:inline-block;padding:.12rem .55rem;border-radius:20px;font-weight:600}
+.pet.safe{color:#3f6a34;background:rgba(92,138,74,.15)}
+.natal{font-size:.74rem;color:var(--terra);font-weight:600;margin-top:.1rem}
+.enc{font-size:.74rem;color:var(--gold);font-weight:600;margin-top:.1rem}
+.note{color:var(--muted);font-size:.9rem;background:rgba(92,138,74,.08);border-left:3px solid var(--moss);border-radius:8px;padding:.8rem 1rem;margin-top:1.8rem}
+.cta{text-align:center;padding:2.2rem 0 2.6rem}.cta a{display:inline-block;background:var(--moss-deep);color:#fff;text-decoration:none;font-weight:600;padding:.85rem 1.6rem;border-radius:30px}
+.foot{color:var(--muted);font-size:.85rem;text-align:center;margin-top:.6rem}
+@media(max-width:430px){header h1{font-size:2.2rem}.grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}}`;
+
+const wa = "https://wa.me/5541987074284?text=" + encodeURIComponent("Oi! Vi o catálogo de peças seguras para pets e queria saber mais 🐾🌿");
+
+const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seguras para pets · Atelier Nagori</title>
+<meta name="description" content="Peças do Atelier Nagori seguras para cães e gatos — folhagens, kokedamas e bonsais não tóxicos para animais, com o significado de cada planta. Curitiba, envio para todo o Brasil.">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap">
+<style>${CSS}</style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '4636199116634803');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=4636199116634803&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+</head>
+<body>
+<div class="wrap">
+ <header><div class="mark">🐾</div><h1>Seguras para pets</h1><div class="sub">Atelier Nagori · peças não tóxicas para cães e gatos</div><p class="intro">Tem bichinho em casa? Estas são as peças <b>não tóxicas para animais</b> — folhagens, kokedamas e bonsais que você pode ter perto do seu pet com tranquilidade. Cada planta com seu significado. 🐾</p></header>
+ ${sections}
+ <p class="note">🌿 Quer ver todas as peças (inclusive as que pedem distância dos bichos)? Veja o <a href="/catalogo-completo/">catálogo completo</a> · 🪵 bases no <a href="/catalogo-suportes/">catálogo de suportes</a>.</p>
+ <div class="cta"><a href="${wa}" target="_blank" rel="noopener">Falar no WhatsApp 🌿</a><p class="foot">Atelier Nagori · Curitiba/PR · Loja física no Jardim do Bosque Gastronomia<br>Enviamos para todo o Brasil · em Curitiba, no mesmo dia</p></div>
+</div>
+</body>
+</html>`;
+
+fs.mkdirSync(path.join(ROOT, "catalogo-pet"), { recursive: true });
+fs.writeFileSync(path.join(ROOT, "catalogo-pet/index.html"), html);
+console.log(`catálogo pet-friendly gerado · ${items.length} peças seguras`);
+console.log(`  ` + secOrder.map((s) => `${s.titulo}=${items.filter(s.test).length}`).join(" | "));
