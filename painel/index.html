@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v197 · Venda em qualquer canal tira a peça do café também</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v198 · Café: adicionar à venda direto da grade, com quantidade</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1900,7 +1900,25 @@ function cafAddItem(id, q){
   el("cafBusca").value=""; el("cafProduto").value=""; if(el("cafQtd")) el("cafQtd").value="1";
   cafErro(""); renderCafItens(); if(el("cafBusca")) el("cafBusca").focus();
 }
-function cafRemItem(i){ cafItens.splice(i,1); renderCafItens(); }
+// Adicionar à venda DIRETO da grade "Peças no café" (com quantidade por peça).
+// Não rouba o foco pro topo e dá retorno na hora (toast + marca no card).
+function cafAddDoCafe(id){
+  const base=cafeDisponiveis().find(x=>x.id===id);
+  if(!base){ toast("Essa peça não está no café"); renderCafePlanilha(); return; }
+  const inp=el("cafq_"+id);
+  let q=Math.floor(Number((inp&&inp.value)||1));
+  if(!Number.isFinite(q) || q<1) q=1;
+  const ja=cafItens.find(it=>it.id===id);
+  const jaQtd=ja?ja.qtd:0;
+  if(jaQtd+q > base.emCafe){ q=base.emCafe-jaQtd; if(q<=0){ toast(`Só tem ${base.emCafe}× no café (já na venda)`); return; } }
+  if(ja){ ja.qtd+=q; ja.valor=ja.preco*ja.qtd; }
+  else cafItens.push({id:base.id, nome:base.nome, preco:base.preco, custoUnit:base.custoUnit, qtd:q, valor:base.preco*q, emCafe:base.emCafe});
+  renderCafItens();
+  const tot=(cafItens.find(it=>it.id===id)||{}).qtd||q;
+  toast(`✓ ${cafeNome(id)} na venda (${tot}×)`);
+  renderCafePlanilha();
+}
+function cafRemItem(i){ cafItens.splice(i,1); renderCafItens(); if(el("cafePlanilha")) renderCafePlanilha(); }
 function cafEditValor(i){ const it=cafItens[i]; if(!it) return;
   const val=prompt(`Valor cobrado por "${it.nome}" (${it.qtd}×) — pra dar desconto, digite o novo total:`, it.valor.toFixed(2));
   if(val===null) return; const n=Number(String(val).replace(",",".")); if(isNaN(n)||n<0){ toast("Valor inválido"); return; }
@@ -1985,7 +2003,11 @@ function renderCafePlanilha(){
       <div style="padding:8px 9px 9px;display:flex;flex-direction:column;gap:5px;flex:1">
         <div style="font-weight:600;font-size:.9rem;line-height:1.15">${gesc(cafeNome(id))}</div>
         <div class="small muted">${BRL(cafePreco(id))} · ${CAFE[id].qtd} no café</div>
-        <button type="button" class="btn mini" onclick="cafAddItem('${id}',1)" style="width:auto;margin-top:auto">+ Adicionar</button>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:auto">
+          <input type="number" id="cafq_${id}" value="1" min="1" max="${CAFE[id].qtd}" inputmode="numeric" style="width:48px;text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:8px" title="quantas adicionar à venda">
+          <button type="button" class="btn mini" onclick="cafAddDoCafe('${id}')" style="width:auto;flex:1">+ Adicionar</button>
+        </div>
+        ${(()=>{const j=cafItens.find(it=>it.id===id);return j?`<div class="small" style="color:#1e7a44;font-weight:600">✓ ${j.qtd}× na venda</div>`:"";})()}
         ${CAFE_MODE?"":`<a href="#" onclick="cafeTirarConfirm('${id}');return false" class="small" style="color:var(--terra)">tirar do café</a>`}
       </div>
     </div>`;
