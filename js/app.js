@@ -774,9 +774,12 @@
       if (irParaLoja) { const el = $("#produtos"); if (el) el.scrollIntoView(); }
       else window.scrollTo(0, 0);
     };
-    // Link direto pra loja: .../#loja (ou #produtos, ?loja) pula a tela de entrada
-    const direto = /#(loja|produtos)/i.test(location.hash) || /[?&]loja\b/i.test(location.search);
-    if (direto) { splash.style.display = "none"; splash.classList.add("hide"); setTimeout(() => enter(true), 0); return; }
+    // Atalhos que pulam a tela de entrada (splash):
+    //  • loja  → .../#loja (ou #produtos, ?loja): abre direto nos PRODUTOS
+    //  • home  → .../?site (ou #home, #site, #inicio): abre direto na HOME (topo)
+    const irLoja = /#(loja|produtos)/i.test(location.hash) || /[?&]loja\b/i.test(location.search);
+    const irHome = /#(home|site|inicio|in[ií]cio)/i.test(location.hash) || /[?&](site|home)\b/i.test(location.search);
+    if (irLoja || irHome) { splash.style.display = "none"; splash.classList.add("hide"); setTimeout(() => enter(irLoja), 0); return; }
     document.body.classList.add("splash-open");
     const btnSite = $("#enterSite"); if (btnSite) btnSite.addEventListener("click", () => enter(false));
     const btnWa = $(".splash-wa"); if (btnWa) btnWa.addEventListener("click", () => setTimeout(() => enter(false), 400));
