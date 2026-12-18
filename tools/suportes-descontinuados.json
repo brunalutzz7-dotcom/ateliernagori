@@ -1,0 +1,30 @@
+{
+  "_nota": "Suportes descontinuados: sem estoque e sem fornecedor em 18/12/2026, a pedido da Bruna. Foram removidos do site (js/products.js), dos catalogos e do app (SEED_PRODUTOS + lista REMOVIDOS no painel/index.html, que apaga a linha da nuvem). As fotos continuam em assets/bases. Para REcolocar quando achar pra comprar: (1) readicionar a entrada em js/products.js; (2) readicionar no SEED_PRODUTOS do painel; (3) TIRAR o id da lista REMOVIDOS no painel (senao ele apaga de novo); (4) opcional: custo ja existe em CUSTOS_TOTAIS/CUSTOS_DETALHE. Depois bump de versao, regenerar catalogo de suportes, e lancar o estoque no app.",
+  "removidos_em": "2026-12-18",
+  "itens": [
+    {
+      "id": "suporte-ferro-aro-base",
+      "nome": "Suporte · ferro · aro sobre base quadrada",
+      "especie": "Suporte · ferro preto",
+      "categoria_site": "suporte",
+      "categoria_painel": "Suportes",
+      "suporte": true,
+      "descricao": "Aro de ferro preto suspenso sobre base quadrada. A esfera flutua acima do apoio, com ar de escultura.",
+      "preco": 50,
+      "custo": 12.5,
+      "imgs": ["assets/bases/ferro-aro-base.jpg", "assets/bases/ferro-aro-base-uso.jpg"]
+    },
+    {
+      "id": "suporte-madeira-gancho",
+      "nome": "Suporte · madeira com gancho · clara",
+      "especie": "Suporte · madeira clara e ferro · base 15×15 cm · gancho preto",
+      "categoria_site": "suporte",
+      "categoria_painel": "Suportes",
+      "suporte": true,
+      "descricao": "Haste alta curvada em gancho sobre base de madeira clara. A esfera fica suspensa e a folhagem cai livre — a escolha das pendentes.",
+      "preco": 80,
+      "custo": 22,
+      "imgs": ["assets/bases/madeira-gancho.jpg", "assets/bases/madeira-gancho-uso.jpg"]
+    }
+  ]
+}
