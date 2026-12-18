@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v204 · Preços sincronizados com o site (não revertem mais no load)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v205 · DRE: mão de obra sai embaixo, junto dos fretes</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -2450,7 +2450,7 @@ function renderFinanceiro(){
     const maoVendida=compTot.mao;         // minha mão de obra embutida nas peças vendidas
     const cmvMateriais=cmv-maoVendida;    // CMV sem a mão de obra
     const receitaLiq=receita-deducoes;
-    const margem=receitaLiq-cmv;
+    const margem=receitaLiq-cmvMateriais;   // margem antes da mão de obra (que sai lá embaixo, junto dos fretes)
     const margemPct=receita>0?Math.round(margem/receita*100):0;
     // meses abertos (do 1º movimento até agora)
     const ds=[...VENDAS.map(v=>(v.criado_em||"").slice(0,7)), ...COMPRAS.map(c=>(c.data||"").slice(0,7))].filter(Boolean).sort();
@@ -2464,7 +2464,7 @@ function renderFinanceiro(){
     VENDAS.forEach(v=>{ freteRec+=Number(v.frete||0); freteRep+=Number(v.frete_repasse||0); });
     const freteSobra=freteRec-freteRep;
     const temFrete=(freteRec>0||freteRep>0);
-    const resultado=margem-despOper+freteSobra-brindeCusto-freteSuporte;
+    const resultado=margem-despOper+freteSobra-brindeCusto-freteSuporte-maoVendida;
     const custoVar=cmv+deducoes;
     const estoqueValor=PRODUTOS.reduce((a,p)=>a+Number(p.estoque||0)*Number(p.custo||0),0);
     const row=(l,v,o={})=>{
@@ -2498,14 +2498,14 @@ function renderFinanceiro(){
         row("Receita bruta (faturamento)", receita)
       + row('<span style="color:var(--terra)">(−) Taxas cartão + comissão café</span>', deducoes, {color:"var(--terra)"})
       + row("= Receita líquida", receitaLiq, {top:true, strong:true})
-      + row('<span style="color:var(--terra)">(−) Custo das peças vendidas (materiais)</span>', cmvMateriais, {color:"var(--terra)"})
-      + (maoVendida>0 ? row('<span style="color:var(--terra)">(−) Minha mão de obra (peças vendidas)</span>', maoVendida, {color:"var(--terra)"}) : "")
+      + row('<span style="color:var(--terra)">(−) Custo das peças vendidas (só materiais)</span>', cmvMateriais, {color:"var(--terra)"})
       + row("= Margem de contribuição", margem, {top:true, strong:true, color:"var(--moss-deep)", extra:` <span class="muted" style="font-weight:400">· ${margemPct}%</span>`})
       + row(`<span style="color:var(--terra)">(−) Despesas operacionais</span> <span class="muted">(fixas ×${nMeses}m + overhead)</span>`, despOper, {color:"var(--terra)"})
       + (temFrete ? (
           row('<span style="color:var(--moss)">(+) Frete cobrado dos clientes</span>', freteRec, {color:"var(--moss)"})
         + row('<span style="color:var(--terra)">(−) Repasse aos motoristas</span>', freteRep, {color:"var(--terra)"})
         ) : "")
+      + (maoVendida>0 ? row('<span style="color:var(--terra)">(−) Minha mão de obra (peças vendidas)</span>', maoVendida, {color:"var(--terra)"}) : "")
       + (brindeCusto>0 ? row('<span style="color:var(--terra)">(−) Brindes e presentes (custo)</span>', brindeCusto, {color:"var(--terra)"}) : "")
       + (freteSuporte>0 ? row('<span style="color:var(--terra)">(−) Frete de suportes (material)</span>', freteSuporte, {color:"var(--terra)"}) : "")
       + row("= Resultado líquido (já tirando sua mão de obra)", resultado, {top:true, strong:true, color: resultado<0?"var(--terra)":"var(--moss)"})
@@ -2517,7 +2517,7 @@ function renderFinanceiro(){
       + row("Custo variável total (CMV + taxas)", custoVar)
       + row("💰 Valor parado em estoque", estoqueValor, {strong:true, color:"#c0963f"})
       + `</div>`
-      + `<p class="small muted" style="margin-top:9px">A <b>mão de obra é sua</b> (você ainda não tem funcionário): ela já está embutida no custo das peças, então o <b>Resultado líquido acima já desconta o seu trabalho</b> — é o lucro real depois de se pagar. "Quanto você gasta de cada" soma os custos das peças vendidas (rateados do custo cadastrado) + taxas + operação, pra ver onde vai mais dinheiro. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo.${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}${brindeCusto>0?' Os <b>brindes/presentes</b> saem com R$ 0 de receita; o custo deles aparece como linha própria.':''}</p>`;
+      + `<p class="small muted" style="margin-top:9px">A <b>Margem de contribuição</b> conta só os <b>materiais</b> das peças (planta, musgo, adubo, embalagem…). A sua <b>mão de obra</b> sai mais embaixo, junto dos fretes — como você ainda não tem funcionário, ela é o quanto você se paga pelo trabalho. Por isso o <b>Resultado líquido já desconta o seu trabalho</b>: é o lucro real depois de se pagar. "Quanto você gasta de cada" soma os custos das peças vendidas (rateados do custo cadastrado) + taxas + operação, pra ver onde vai mais dinheiro. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo.${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}${brindeCusto>0?' Os <b>brindes/presentes</b> saem com R$ 0 de receita; o custo deles aparece como linha própria.':''}</p>`;
     // ===== Veredito: "O Nagori compensa?" (usa os mesmos números do DRE) =====
     if(el("finVale")){
       const mes = nMeses>0?nMeses:1;
