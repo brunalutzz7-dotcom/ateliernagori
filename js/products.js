@@ -272,6 +272,8 @@ const PRODUCTS = [
     descricao: "Estrutura vazada com aro suspenso no centro. A esfera flutua dentro do quadro, na altura do olhar sentado.", preco: 100, imgs: ["assets/bases/cubo-ferro-baixo.jpg", "assets/bases/cubo-ferro-baixo-uso.jpg"] },
   { id: "suporte-tripe-30", oculto: true, nome: "Suporte · tripé de ferro · 30 cm", especie: "Suporte de chão · ferro preto · aro 18 cm · altura 30 cm", categoria: "suporte", suporte: true,
     descricao: "Fica no chão, não sobre móvel. Levanta a árvore do piso — feito para as peças de grande porte e as maxi kokedamas.", preco: 75, imgs: ["assets/bases/tripe-30.jpg", "assets/bases/tripe-30-uso.jpg"] },
+  { id: "suporte-madeira-gancho", oculto: true, nome: "Suporte · madeira com gancho · clara", especie: "Suporte · madeira clara e ferro · base 15×15 cm · gancho preto", categoria: "suporte", suporte: true,
+    descricao: "Haste alta curvada em gancho sobre base de madeira clara. A esfera fica suspensa e a folhagem cai livre — a escolha das pendentes.", preco: 80, imgs: ["assets/bases/madeira-gancho.jpg?v=232", "assets/bases/madeira-gancho-uso.jpg"] },
   { id: "suporte-madeira-gancho-escura", nome: "Suporte · madeira com gancho · escura", especie: "Suporte · madeira escura (nogueira) e ferro · base 15×15 cm · gancho preto", categoria: "suporte", suporte: true,
     descricao: "Haste alta curvada em gancho sobre base de madeira escura (nogueira). A esfera fica suspensa e a folhagem cai livre — a escolha das pendentes.", preco: 80, img: "assets/bases/madeira-gancho-escura.jpg" },
   { id: "suporte-madeira-gancho-alto-escura", nome: "Suporte · madeira com gancho alto · escura", especie: "Suporte · madeira escura (nogueira) e ferro · gancho preto alto", categoria: "suporte", suporte: true,
