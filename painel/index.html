@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v202 · Volta o gancho claro · trava venda de peça sem estoque</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v203 · DRE: total de cada custo + mão de obra como linha própria</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -2427,6 +2427,9 @@ function renderFinanceiro(){
   if(el("fDre")){
     const DESP_OPER=new Set(["patrocinio","telefone","displays","papelaria","banners","porta-adubo","outro"]);
     let receita=0, deducoes=0, cmv=0, brindeCusto=0;
+    // Quebra do CMV por tipo de custo (plantas, musgo, mão de obra…), rateando o custo
+    // de cada venda pelos componentes do custo cadastrado da peça — assim a soma bate com o CMV.
+    const compTot={planta:0,insumo:0,substrato:0,mao:0,adubo:0,embalagem:0,linha:0,enfeite:0,material:0};
     VENDAS.forEach(v=>{
       if(v.canal==="brinde"){ brindeCusto += Number(v.custo||0); return; }  // presente: custo vai pra linha própria
       const val=Number(v.valor||0); receita+=val;
@@ -2434,8 +2437,18 @@ function renderFinanceiro(){
       const cardRate = /Débito/.test(obs)?TAXA_DEBITO : (/(Crédito|Cartão)/.test(obs)?TAXA_CARTAO : 0);
       const cafePct = v.canal==="cafe"?CAFE_PCT:0;
       deducoes += val - val*(1-cardRate)*(1-cafePct);
-      cmv += Number(v.custo||0);
+      const lineCost=Number(v.custo||0); cmv += lineCost;
+      // rateia o custo da venda entre os componentes do detalhamento da peça
+      const d = v.produto_id ? getDetalhe(v.produto_id) : null;
+      const parts = d ? {planta:+d.planta||0,insumo:+d.insumo||0,substrato:+d.substrato||0,mao:+d.mao||0,adubo:+d.adubo||0,embalagem:+d.embalagem||0,linha:+d.linha||0,enfeite:+d.enfeite||0,material:+d.material||0} : null;
+      const sum = parts ? Object.values(parts).reduce((a,x)=>a+x,0) : 0;
+      if(lineCost>0){
+        if(sum>0){ for(const k in parts){ compTot[k]+=lineCost*parts[k]/sum; } }
+        else { compTot.material+=lineCost; } // sem detalhamento conhecido → entra como material
+      }
     });
+    const maoVendida=compTot.mao;         // minha mão de obra embutida nas peças vendidas
+    const cmvMateriais=cmv-maoVendida;    // CMV sem a mão de obra
     const receitaLiq=receita-deducoes;
     const margem=receitaLiq-cmv;
     const margemPct=receita>0?Math.round(margem/receita*100):0;
@@ -2459,11 +2472,34 @@ function renderFinanceiro(){
       const vc=o.color?`color:${o.color};`:"";
       return `<div class="item" style="${st}"><span>${l}</span><span style="${vc}white-space:nowrap">${centBRL(v)}${o.extra||""}</span></div>`;
     };
+    // ===== Totais de cada custo (quanto você gasta de cada), ordenado do maior pro menor =====
+    const custosTipo=[
+      ["🌱 Plantas", compTot.planta],
+      ["🧵 Musgo / insumo", compTot.insumo],
+      ["🪴 Substrato", compTot.substrato],
+      ["🌿 Adubo", compTot.adubo],
+      ["🛍️ Embalagem", compTot.embalagem],
+      ["🧶 Linha (amarrar + tags)", compTot.linha],
+      ["🎄 Enfeite de Natal", compTot.enfeite],
+      ["🧷 Suporte / material", compTot.material],
+      ["✋ Minha mão de obra", compTot.mao, true],
+      ["💳 Taxas cartão + comissão café", deducoes],
+      ["🏢 Despesas operacionais (fixas + marketing…)", despOper],
+      ["🚚 Frete de suportes", freteSuporte],
+      ["🎁 Brindes e presentes", brindeCusto],
+    ].filter(x=>Number(x[1])>0.005).sort((a,b)=>b[1]-a[1]);
+    const custoGeral=custosTipo.reduce((a,x)=>a+Number(x[1]),0);
+    const custosTipoHtml = custosTipo.map(([l,v,hl])=>{
+      const pct=custoGeral>0?Math.round(v/custoGeral*100):0;
+      const st=hl?"font-weight:700;color:var(--ink)":"";
+      return `<div class="item" style="${st}"><span>${l}</span><span style="white-space:nowrap">${centBRL(v)} <span class="muted" style="font-weight:400">· ${pct}%</span></span></div>`;
+    }).join("");
     el("fDre").innerHTML =
         row("Receita bruta (faturamento)", receita)
       + row('<span style="color:var(--terra)">(−) Taxas cartão + comissão café</span>', deducoes, {color:"var(--terra)"})
       + row("= Receita líquida", receitaLiq, {top:true, strong:true})
-      + row('<span style="color:var(--terra)">(−) Custo das peças vendidas (CMV)</span>', cmv, {color:"var(--terra)"})
+      + row('<span style="color:var(--terra)">(−) Custo das peças vendidas (materiais)</span>', cmvMateriais, {color:"var(--terra)"})
+      + (maoVendida>0 ? row('<span style="color:var(--terra)">(−) Minha mão de obra (peças vendidas)</span>', maoVendida, {color:"var(--terra)"}) : "")
       + row("= Margem de contribuição", margem, {top:true, strong:true, color:"var(--moss-deep)", extra:` <span class="muted" style="font-weight:400">· ${margemPct}%</span>`})
       + row(`<span style="color:var(--terra)">(−) Despesas operacionais</span> <span class="muted">(fixas ×${nMeses}m + overhead)</span>`, despOper, {color:"var(--terra)"})
       + (temFrete ? (
@@ -2472,12 +2508,16 @@ function renderFinanceiro(){
         ) : "")
       + (brindeCusto>0 ? row('<span style="color:var(--terra)">(−) Brindes e presentes (custo)</span>', brindeCusto, {color:"var(--terra)"}) : "")
       + (freteSuporte>0 ? row('<span style="color:var(--terra)">(−) Frete de suportes (material)</span>', freteSuporte, {color:"var(--terra)"}) : "")
-      + row("= Resultado líquido", resultado, {top:true, strong:true, color: resultado<0?"var(--terra)":"var(--moss)"})
+      + row("= Resultado líquido (já tirando sua mão de obra)", resultado, {top:true, strong:true, color: resultado<0?"var(--terra)":"var(--moss)"})
+      + `<div style="border-top:2px solid var(--line);margin-top:12px;padding-top:9px"><div style="font-weight:700;margin-bottom:4px">📊 Quanto você gasta de cada</div>`
+      + custosTipoHtml
+      + row("Total de custos", custoGeral, {top:true, strong:true})
+      + `</div>`
       + `<div style="border-top:2px solid var(--line);margin-top:10px;padding-top:9px">`
       + row("Custo variável total (CMV + taxas)", custoVar)
       + row("💰 Valor parado em estoque", estoqueValor, {strong:true, color:"#c0963f"})
       + `</div>`
-      + `<p class="small muted" style="margin-top:9px">O CMV já inclui musgo, adubo, embalagem e mão de obra (custo cadastrado da peça) — por isso as Despesas aqui são só as operacionais (marketing, telefone, displays…), pra não contar duas vezes. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo. O gasto detalhado com insumos está em "Despesas por categoria".${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}${brindeCusto>0?' Os <b>brindes/presentes</b> saem com R$ 0 de receita, mas o custo deles aparece como uma linha própria — é o quanto você deu de presente.':''}</p>`;
+      + `<p class="small muted" style="margin-top:9px">A <b>mão de obra é sua</b> (você ainda não tem funcionário): ela já está embutida no custo das peças, então o <b>Resultado líquido acima já desconta o seu trabalho</b> — é o lucro real depois de se pagar. "Quanto você gasta de cada" soma os custos das peças vendidas (rateados do custo cadastrado) + taxas + operação, pra ver onde vai mais dinheiro. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo.${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}${brindeCusto>0?' Os <b>brindes/presentes</b> saem com R$ 0 de receita; o custo deles aparece como linha própria.':''}</p>`;
     // ===== Veredito: "O Nagori compensa?" (usa os mesmos números do DRE) =====
     if(el("finVale")){
       const mes = nMeses>0?nMeses:1;
