@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v199 · Acesso: só admin mexe no café; outros logins = modo café</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v200 · Acerto da contagem física dos suportes (ateliê + café)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1456,6 +1456,22 @@ async function carregar(){
       }
       if(ups.length) await Promise.all(ups);
       localStorage.setItem("fixEstoqueSuportes1216b","1");
+    }
+  }catch(e){}
+  // Acerto da contagem física dos suportes (18/12): define o estoque geral de
+  // cada suporte = ateliê contado + café. Valores ABSOLUTOS (sobe e desce).
+  // Só roda no app ADMIN (não no modo café) pra nunca reverter uma venda feita
+  // por lá. Uma vez por aparelho; como é absoluto, repetir não faz mal.
+  try{
+    if(!CAFE_MODE && !localStorage.getItem("fixContagemSuportes1218")){
+      const NOVO={"suporte-ferro-curvo-cobre":5,"suporte-ferro-curvo-dourado":5,"suporte-ferro-curvo-preto":5,"suporte-aros-dourado":7,"suporte-aros-preto":6,"suporte-aros-cobre":5,"suporte-taca-preta":2,"suporte-coluna-bronze-80":2,"suporte-coluna-preta-80":2,"suporte-coluna-dourada-80":2,"suporte-cubo-ferro-alto":3,"suporte-tronco-natural":0,"suporte-tripe-60":2,"suporte-tronco-alto":1,"suporte-madeira-aro-duplo":5,"suporte-tripe-45":2,"suporte-cubo-ferro-baixo":2,"suporte-tripe-30":3,"suporte-madeira-gancho":0,"suporte-madeira-gancho-escura":1,"suporte-madeira-gancho-alto-escura":1,"suporte-triangulo-madeira":1,"suporte-madeira-aro-alto":3,"suporte-madeira-aro":15,"suporte-madeira-aro-escura":10,"suporte-madeira-aro-p":12,"suporte-madeira-aro-escura-p":16,"suporte-madeira-lisa":1,"suporte-ferro-aro-base":0,"suporte-ferro-esfera":3,"suporte-ferro-cone":0,"suporte-ferro-tripe-v":3,"suporte-ferro-cruzado":1,"suporte-ferro-dois-aros":1,"suporte-ferro-espiral":2};
+      const ups=[];
+      for(const [id,val] of Object.entries(NOVO)){
+        const p=PRODUTOS.find(x=>x.id===id);
+        if(p && Number(p.estoque||0)!==val){ p.estoque=val; ups.push(sb.from("produtos").update({estoque:val}).eq("id",id)); }
+      }
+      if(ups.length) await Promise.all(ups);
+      localStorage.setItem("fixContagemSuportes1218","1");
     }
   }catch(e){}
   await loadCafe();
