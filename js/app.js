@@ -188,6 +188,21 @@
       </div>`;
   }
 
+  // troca a foto do carrossel do card (usado pelas setas e pelo arrastar com o dedo)
+  function cardGalMove(wrap, delta) {
+    if (!wrap) return;
+    const mediaEl = wrap.closest("[data-open]");
+    if (!mediaEl) return;
+    const gal = fotos(product(mediaEl.dataset.open));
+    if (gal.length < 2) return;
+    let i = (parseInt(wrap.dataset.idx, 10) || 0) + delta;
+    i = (i + gal.length) % gal.length;
+    wrap.dataset.idx = i;
+    wrap.querySelector("[data-card-img]").src = gal[i];
+    wrap.querySelectorAll(".card-dots i").forEach((d, j) => d.classList.toggle("on", j === i));
+  }
+  let cardSwiped = false; // marca que o último gesto foi um arrastar (pra não abrir o modal)
+
   function cardHTML(p) {
     return `
     <article class="card">
@@ -818,17 +833,12 @@
   function bindEvents() {
     document.addEventListener("click", (e) => {
       // setas do carrossel no card — trocam a foto sem abrir o modal
+      // arrastar no card acabou de trocar a foto → ignora o clique que vem junto (não abre o modal)
+      if (cardSwiped) { cardSwiped = false; return; }
       const cn = e.target.closest("[data-card-nav]");
       if (cn) {
         e.preventDefault(); e.stopPropagation();
-        const wrap = cn.closest("[data-card-gal]");
-        const mediaEl = cn.closest("[data-open]");
-        const gal = fotos(product(mediaEl.dataset.open));
-        let i = (parseInt(wrap.dataset.idx, 10) || 0) + parseInt(cn.dataset.cardNav, 10);
-        i = (i + gal.length) % gal.length;
-        wrap.dataset.idx = i;
-        wrap.querySelector("[data-card-img]").src = gal[i];
-        wrap.querySelectorAll(".card-dots i").forEach((d, j) => d.classList.toggle("on", j === i));
+        cardGalMove(cn.closest("[data-card-gal]"), parseInt(cn.dataset.cardNav, 10));
         return;
       }
       const add = e.target.closest("[data-add]");
@@ -888,6 +898,25 @@
       const dx = e.changedTouches[0].clientX - touchX;
       if (Math.abs(dx) > 40) showGalImage(modalGalIdx + (dx < 0 ? 1 : -1));
       touchX = null;
+    }, { passive: true });
+
+    // swipe entre as fotos NO CARD da listagem (arrastar com o dedo, sem precisar da setinha)
+    let cardTouch = null;
+    document.addEventListener("touchstart", (e) => {
+      const wrap = e.target.closest("[data-card-gal]");
+      cardTouch = wrap ? { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY, wrap } : null;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!cardTouch) return;
+      const dx = e.changedTouches[0].clientX - cardTouch.x;
+      const dy = e.changedTouches[0].clientY - cardTouch.y;
+      const wrap = cardTouch.wrap; cardTouch = null;
+      // só conta como "passar foto" se for um arrasto horizontal claro (não um toque nem uma rolagem vertical)
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        cardGalMove(wrap, dx < 0 ? 1 : -1);
+        cardSwiped = true;
+        setTimeout(() => { cardSwiped = false; }, 500);
+      }
     }, { passive: true });
 
     ["#freteCep", "#cartCep"].forEach((sel) => {

@@ -196,7 +196,9 @@ h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); }
 .card-media svg, .card-media img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 
 /* carrossel de fotos no card (mais de uma foto) */
-.card-gal { position: relative; }
+.card-gal { position: relative; touch-action: pan-y; }
+.card-gal img { -webkit-user-drag: none; user-select: none; }
+.modal-gallery { touch-action: pan-y; }
 .card-nav {
   position: absolute; top: 50%; transform: translateY(-50%);
   width: 32px; height: 32px; border-radius: 50%; border: none;
