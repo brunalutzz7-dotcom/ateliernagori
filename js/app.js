@@ -456,7 +456,7 @@
     $("#sumSubtotal").textContent = BRL(sub);
 
     const lineBase = $("#lineBase");
-    if (lineBase) lineBase.hidden = true; // bases agora são itens normais do carrinho
+    if (lineBase) { lineBase.hidden = true; lineBase.style.display = "none"; } // bases agora são itens normais do carrinho (o .line do CSS ignora o [hidden])
 
     const frete = selectedShip ? selectedShip.preco : null;
     $("#sumFrete").textContent = frete === null ? "—" : frete === 0 ? "Grátis" : BRL(frete);
@@ -833,8 +833,6 @@
   function bindEvents() {
     document.addEventListener("click", (e) => {
       // setas do carrossel no card — trocam a foto sem abrir o modal
-      // arrastar no card acabou de trocar a foto → ignora o clique que vem junto (não abre o modal)
-      if (cardSwiped) { cardSwiped = false; return; }
       const cn = e.target.closest("[data-card-nav]");
       if (cn) {
         e.preventDefault(); e.stopPropagation();
@@ -856,7 +854,11 @@
       if (enc) { e.preventDefault(); encomendar(enc.dataset.encomenda); }
       else if (add) { addToCart(add.dataset.add, modalContext(add)); if ($("#productModal").classList.contains("open")) closeModal(); openCart(); }
       else if (vb) selectVariant(vb);
-      else if (open) openModal(open.dataset.open);
+      else if (open) {
+        // se o toque foi um arrastar de foto no card, NÃO abre o modal (mas nunca bloqueia botões)
+        if (cardSwiped) { cardSwiped = false; return; }
+        openModal(open.dataset.open);
+      }
       else if (inc) setQty(inc.dataset.inc, (cart[inc.dataset.inc] || 0) + 1);
       else if (dec) setQty(dec.dataset.dec, (cart[dec.dataset.dec] || 0) - 1);
       else if (rm) setQty(rm.dataset.rm, 0);
