@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v209 · Marketing: 2 anúncios Natal separados + alcance corrigido</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v210 · Café: acerto separado por terça (semana vence na terça seguinte)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1701,13 +1701,63 @@ function blocoTotais(tit,o,split){
     ${liqLinhas}
   </div>`;
 }
+// --- Ciclo de pagamento semanal (café paga toda terça) ---
+// Regra: as vendas de uma semana (seg→dom) são pagas na TERÇA da semana seguinte.
+// Assim, venda feita hoje já cai pra "a outra terça", e a semana passada vence nesta terça.
+function segundaDaSemana(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const dow=(x.getDay()+6)%7; x.setDate(x.getDate()-dow); return x; }
+function tercaDoPagamento(d){ const seg=segundaDaSemana(d); const t=new Date(seg); t.setDate(seg.getDate()+8); return t; }
+function cutoffDoCiclo(terca){ const seg=new Date(terca.getFullYear(),terca.getMonth(),terca.getDate()); seg.setDate(terca.getDate()-1); return new Date(seg.getTime()-1); }
+function dCurtoBR(d){ return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2); }
+function cafeCiclosEmAberto(){
+  const map={};
+  emAbertoVendas().forEach(v=>{
+    const t=tercaDoPagamento(new Date(v.criado_em));
+    const k=t.getFullYear()+"-"+t.getMonth()+"-"+t.getDate();
+    (map[k]=map[k]||{terca:t,vendas:[]}).vendas.push(v);
+  });
+  return Object.values(map).sort((a,b)=>a.terca-b.terca);
+}
 function renderCafeAcertoBox(){
   const box=el("cafeAcertoBox"); if(!box) return;
-  const o=somaVendas(emAbertoVendas());
-  box.innerHTML = `<div style="font-weight:700;margin-bottom:6px">💰 A acertar com a Nagori</div>`
-    + blocoTotais("Em aberto (desde o último acerto)", o)
-    + (CAFE_MODE?"":`<button class="btn" id="btnAcerto" type="button" style="margin-top:10px;width:auto"${o.l<=0?" disabled":""}>✓ Marcar acerto como pago</button>`);
-  const ba=el("btnAcerto"); if(ba) ba.addEventListener("click", registrarAcerto);
+  const ciclos=cafeCiclosEmAberto();
+  const totO=somaVendas(emAbertoVendas());
+  let html=`<div style="font-weight:700;margin-bottom:2px">💰 A acertar com a Nagori · por terça</div>`
+    +`<div class="small muted" style="margin-bottom:8px">O café paga toda terça. A venda da semana é paga na terça seguinte.</div>`;
+  if(!ciclos.length){ box.innerHTML=html+`<div class="small muted">Nada em aberto. 🎉</div>`; return; }
+  const hoje=new Date(); const hojeT=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()).getTime();
+  ciclos.forEach((c,i)=>{
+    const o=somaVendas(c.vendas);
+    const venc=c.terca.getTime()<=hojeT;
+    const status=venc
+      ? `<span style="color:#b23b3b;font-weight:700">⏰ A pagar · terça ${dCurtoBR(c.terca)}</span>`
+      : `<span class="muted">🗓️ Cai na terça ${dCurtoBR(c.terca)}</span>`;
+    html+=`<div style="background:var(--paper-dk,#f3efe6);border-radius:8px;padding:8px 10px;margin-bottom:8px">
+      <div class="item"><span>${status}</span><span style="font-weight:700;color:#1e7a44">${BRL(o.l)}</span></div>
+      <div class="item small muted"><span>${o.q} peça(s) · vendido ${BRL(o.v)}</span><span></span></div>`;
+    if(!CAFE_MODE && venc){
+      if(i===0) html+=`<button class="btn" type="button" data-cicloterca="${c.terca.toISOString()}" style="margin-top:6px;width:auto">✓ Marcar esta terça como paga</button>`;
+      else html+=`<div class="small muted" style="margin-top:4px">Pague primeiro a terça anterior.</div>`;
+    }
+    html+=`</div>`;
+  });
+  html+=`<div class="item" style="border-top:1px solid var(--line);margin-top:2px;padding-top:6px"><span style="font-weight:600">Total em aberto</span><span style="font-weight:700;color:#1e7a44">${BRL(totO.l)}</span></div>`;
+  box.innerHTML=html;
+  box.querySelectorAll("[data-cicloterca]").forEach(b=>b.addEventListener("click",()=>pagarCicloCafe(new Date(b.dataset.cicloterca))));
+}
+async function pagarCicloCafe(terca){
+  const cutoff=cutoffDoCiclo(terca);
+  const vendasCiclo=emAbertoVendas().filter(v=>new Date(v.criado_em).getTime()<=cutoff.getTime());
+  const o=somaVendas(vendasCiclo);
+  if(o.l<=0){ toast("Nada neste ciclo"); return; }
+  if(!confirm(`Marcar como PAGO o acerto da terça ${dCurtoBR(terca)}?\n${BRL(o.l)} · ${o.q} peça(s) · vendido ${BRL(o.v)}\n\nAs vendas desta semana (pra próxima terça) continuam em aberto.`)) return;
+  const reg={data:cutoff.toISOString(), valor:+o.l.toFixed(2), obs:`terça ${dCurtoBR(terca)} · ${o.q} peças · vendido ${BRL(o.v)}`};
+  if(acertosCloud){
+    try{ const r=await sb.from("cafe_acertos").insert({data:reg.data,valor:reg.valor,obs:reg.obs}); if(r&&r.error){ toast("Erro ao salvar acerto: "+r.error.message); return; } }
+    catch(e){ toast("Erro ao salvar acerto"); return; }
+  }else{ ACERTOS.unshift(reg); try{ localStorage.setItem("cafeAcertosAN",JSON.stringify(ACERTOS)); }catch(e){} }
+  toast("Acerto da terça marcado como pago ✓");
+  await loadAcertos();
+  renderCafeHistoricoVendas();
 }
 async function registrarAcerto(){
   const o=somaVendas(emAbertoVendas());
