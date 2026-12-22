@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v210 · Café: acerto separado por terça (semana vence na terça seguinte)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v211 · Café: acerto de terça a terça (venda de hoje já conta pra próxima)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -1701,12 +1701,11 @@ function blocoTotais(tit,o,split){
     ${liqLinhas}
   </div>`;
 }
-// --- Ciclo de pagamento semanal (café paga toda terça) ---
-// Regra: as vendas de uma semana (seg→dom) são pagas na TERÇA da semana seguinte.
-// Assim, venda feita hoje já cai pra "a outra terça", e a semana passada vence nesta terça.
-function segundaDaSemana(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const dow=(x.getDay()+6)%7; x.setDate(x.getDate()-dow); return x; }
-function tercaDoPagamento(d){ const seg=segundaDaSemana(d); const t=new Date(seg); t.setDate(seg.getDate()+8); return t; }
-function cutoffDoCiclo(terca){ const seg=new Date(terca.getFullYear(),terca.getMonth(),terca.getDate()); seg.setDate(terca.getDate()-1); return new Date(seg.getTime()-1); }
+// --- Ciclo de pagamento: de uma terça à outra (o café fecha toda terça) ---
+// O acerto de cada terça junta as vendas desde a terça passada (terça passada → segunda).
+// A venda feita HOJE, na própria terça, já conta pra PRÓXIMA terça.
+function tercaDoPagamento(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); let add=(2-x.getDay()+7)%7; if(add===0)add=7; x.setDate(x.getDate()+add); return x; } // 1ª terça depois da venda
+function cutoffDoCiclo(terca){ const t=new Date(terca.getFullYear(),terca.getMonth(),terca.getDate()); return new Date(t.getTime()-1); } // segunda 23:59:59 antes da terça
 function dCurtoBR(d){ return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2); }
 function cafeCiclosEmAberto(){
   const map={};
@@ -1722,15 +1721,15 @@ function renderCafeAcertoBox(){
   const ciclos=cafeCiclosEmAberto();
   const totO=somaVendas(emAbertoVendas());
   let html=`<div style="font-weight:700;margin-bottom:2px">💰 A acertar com a Nagori · por terça</div>`
-    +`<div class="small muted" style="margin-bottom:8px">O café paga toda terça. A venda da semana é paga na terça seguinte.</div>`;
+    +`<div class="small muted" style="margin-bottom:8px">Fecha toda terça: junta as vendas desde a terça passada. O que vender a partir de hoje já conta pra próxima terça.</div>`;
   if(!ciclos.length){ box.innerHTML=html+`<div class="small muted">Nada em aberto. 🎉</div>`; return; }
   const hoje=new Date(); const hojeT=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()).getTime();
   ciclos.forEach((c,i)=>{
     const o=somaVendas(c.vendas);
     const venc=c.terca.getTime()<=hojeT;
     const status=venc
-      ? `<span style="color:#b23b3b;font-weight:700">⏰ A pagar · terça ${dCurtoBR(c.terca)}</span>`
-      : `<span class="muted">🗓️ Cai na terça ${dCurtoBR(c.terca)}</span>`;
+      ? `<span style="color:#b23b3b;font-weight:700">⏰ A pagar · fechou terça ${dCurtoBR(c.terca)}</span>`
+      : `<span class="muted">🗓️ Fecha terça ${dCurtoBR(c.terca)} · acumulando</span>`;
     html+=`<div style="background:var(--paper-dk,#f3efe6);border-radius:8px;padding:8px 10px;margin-bottom:8px">
       <div class="item"><span>${status}</span><span style="font-weight:700;color:#1e7a44">${BRL(o.l)}</span></div>
       <div class="item small muted"><span>${o.q} peça(s) · vendido ${BRL(o.v)}</span><span></span></div>`;
