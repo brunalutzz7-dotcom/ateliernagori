@@ -38,7 +38,7 @@ function fotoEmBreve() {
 }
 
 /* Versão das fotos: incremente ao trocar qualquer imagem para o navegador buscar a nova (evita cache). */
-const ASSET_V = "249";
+const ASSET_V = "250";
 const IMG = (id) => `assets/produtos/${id}.jpg?v=${ASSET_V}`;
 
 /* Categorias (seções do catálogo) ------------------------------------- */
@@ -76,11 +76,11 @@ const PRODUCTS = [
     descricao: "Uma kokedama guardada sob uma redoma de vidro, sobre base de madeira com pedrinhas. A cúpula ajuda a manter a umidade e emoldura a peça como um objeto precioso — linda em mesas, aparadores e recepções. Cada arranjo é montado à mão e é único.", significado: "名残 — o que permanece. Sob o vidro, um instante de natureza guardado com cuidado.", preco: 270, img: IMG("cupula-kokedama") },
   { id: "terrario-cilindro-luz", nome: "Terrário Iluminado", especie: "Kokedama de Hypoestes suspensa em vidro, com base de ferro e madeira e luz embutida · peça única", categoria: "dentro", ambiente: "interno", pet: "safe",
     descricao: "A versão mais elaborada do nosso terrário: uma kokedama de Hypoestes (planta-mosaico) suspensa dentro de um alto cilindro de vidro, sobre um leito de musgo, pedrinhas e cristais. A peça descansa sobre uma base de ferro e madeira com luz embutida, que acende o vidro e faz a folhagem brilhar — linda de dia e ainda mais à noite. Peça de vitrine, imponente e única em cada montagem.", significado: "名残 — o que permanece. Um jardim suspenso e iluminado, lembrança de que a beleza vive no instante que fica.", preco: 365, img: IMG("terrario-cilindro-luz") },
-  { id: "aglaonema-vermelha", nome: "Aglaonema Vermelha", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
+  { id: "aglaonema-vermelha", oculto: true, nome: "Aglaonema Vermelha", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhagem de vermelho intenso sobre o verde, cor viva o ano inteiro sem depender de flor. Fácil de cuidar, gosta de luz indireta.", significado: "Conhecida como planta da sorte: simboliza prosperidade e boas energias, atraindo fortuna para a casa.", preco: 200, img: IMG("aglaonema-vermelha") },
   { id: "aglaonema-branca-rosada", nome: "Aglaonema Rosa", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhas em tons de rosa e verde, cor o ano todo sem depender de flor. Fácil de cuidar, gosta de luz indireta.", significado: "Conhecida como planta da sorte: simboliza prosperidade e boas energias, atraindo fortuna para a casa.", preco: 200, img: IMG("aglaonema-branca-rosada") },
-  { id: "aglaonema-rosa", nome: "Aglaonema Lima", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
+  { id: "aglaonema-rosa", oculto: true, nome: "Aglaonema Lima", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhagem verde-limão clara e luminosa, cor o ano todo sem depender de flor. Fácil de cuidar, gosta de luz indireta.", significado: "Conhecida como planta da sorte: simboliza prosperidade e boas energias, atraindo fortuna para a casa.", preco: 200, img: IMG("aglaonema-rosa") },
   { id: "aglaonema-branca", nome: "Aglaonema Branca", especie: "Aglaonema sp.", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhas quase totalmente creme salpicadas de verde — delicada e luminosa. Cor o ano todo sem depender de flor, gosta de luz indireta.", significado: "Conhecida como planta da sorte: simboliza prosperidade e boas energias, atraindo fortuna para a casa.", preco: 200, img: IMG("aglaonema-branca") },
@@ -105,7 +105,7 @@ const PRODUCTS = [
     descricao: "Folhas verde-escuras lustrosas marcadas por manchas rosa, cada broto com um desenho diferente — nenhuma folha igual à outra. Uma das folhagens mais desejadas pelos colecionadores.", significado: "Seu nome vem do grego 'amor às árvores' — símbolo de amor raro que cresce com o tempo, saúde e abundância.", preco: 250, img: IMG("philodendron-pink") },
   { id: "jiboia-suspensa", nome: "Jiboia Suspensa", especie: "Epipremnum aureum · pendente", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhas em coração, variegadas de verde e creme, que caem livres da esfera. Perfeita para prateleira alta ou suporte de gancho.", significado: "Conhecida como planta do dinheiro no oriente — símbolo de prosperidade, e ainda purifica o ar." , preco: 340, img: IMG("jiboia-suspensa") },
-  { id: "mini-jiboia", nome: "Mini Jiboia", especie: "Epipremnum aureum · mini", categoria: "dentro", ambiente: "ambos", pet: "toxic",
+  { id: "mini-jiboia", oculto: true, nome: "Mini Jiboia", especie: "Epipremnum aureum · mini", categoria: "dentro", ambiente: "ambos", pet: "toxic",
     descricao: "A jiboia em versão pequena, de folhas coração. Resistente e fácil de cuidar — cresce em cascata conforme se acostuma com o cantinho. Escolha a variedade abaixo (sujeito à disponibilidade do momento).", significado: "Conhecida como planta do dinheiro — símbolo de prosperidade e purificação, boa sorte fácil de cuidar.", preco: 135, variantes: [{ label: "Jade", preco: 135 }, { label: "Filodendro Brasil", preco: 135 }, { label: "Marmorizada", preco: 135 }, { label: "Prateada", preco: 135 }, { label: "Pérola", preco: 135 }], imgs: [IMG("mini-jiboia-3"), IMG("filodendro-brasil"), IMG("mini-jiboia-2"), IMG("mini-jiboia-4"), IMG("mini-jiboia-5")] },
   { id: "hera-estrelada", nome: "Hera Pendente", especie: "Hedera helix", categoria: "ambos", ambiente: "ambos", pet: "toxic",
     descricao: "Folhas recortadas em estrela que descem em cascata. Linda em suporte alto ou pendente, deixando as pontas caírem.", significado: "A hera simboliza laços eternos, fidelidade e amizade que perdura — presente de quem fica junto.", preco: 150, imgs: [IMG("hera-estrelada"), IMG("hera-estrelada-2"), IMG("hera-estrelada-3"), IMG("hera-estrelada-4")] },
@@ -123,7 +123,7 @@ const PRODUCTS = [
     descricao: "Folhas verde-claras em ponta de flecha sobre caules dourados marcantes, que dão nome e personalidade à peça. Uma alocásia de presença, cheia de vigor.", significado: "As alocásias são símbolo de proteção e prosperidade — suas folhas em flecha representam caminhos que se abrem.", preco: 190, img: IMG("alocasia-golden-bone") },
   { id: "alocasia-platinum", nome: "Alocásia Platinum (Bisma)", especie: "Alocasia 'Bisma'", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhas grandes em coração, verde-escuras e lustrosas, com nervuras verde-claras bem marcadas em relevo. Um desenho gráfico e elegante, de presença rara.", significado: "As alocásias são símbolo de proteção e prosperidade — suas folhas representam caminhos que se abrem.", preco: 240, img: IMG("alocasia-platinum") },
-  { id: "begonia", altura: 40, nome: "Begônia Maculata", especie: "Begonia maculata", categoria: "dentro", ambiente: "interno", pet: "toxic",
+  { id: "begonia", oculto: true, altura: 40, nome: "Begônia Maculata", especie: "Begonia maculata", categoria: "dentro", ambiente: "interno", pet: "toxic",
     descricao: "Folhas em asa de anjo, verde-escuras salpicadas de prata por cima e vinho por baixo. Uma folhagem de desenho único, cheia de charme.", significado: "A begônia simboliza delicadeza e gratidão sincera — um gesto de carinho e apreço por quem se recebe.", preco: 200, imgs: [IMG("begonia"), IMG("begonia-2")] },
   { id: "zamioculca-mini", oculto: true, nome: "Zamioculca Mini", especie: "Zamioculcas zamiifolia · mini", categoria: "dentro", ambiente: "ambos", pet: "toxic",
     descricao: "Folhas lustrosas e firmes em versão compacta. Resistente e fácil de cuidar, tolera meia-luz e esquecimentos — a planta ideal para começar.", significado: "A zamioculca é a planta da prosperidade: representa crescimento constante e fortuna que chega aos poucos.", preco: 185, img: IMG("zamioculca-mini") },
@@ -198,7 +198,7 @@ const PRODUCTS = [
     descricao: "Dezesseis anos de formação, e já frutifica. A jabuticaba nasce colada ao tronco, como na árvore inteira — só que em meio metro de altura.", significado: "A jabuticabeira simboliza fartura, raízes e paciência — a árvore de quem valoriza o tempo.", preco: 1850, imgs: [IMG("bonsai-jabuticabeira-12"), IMG("bonsai-jabuticabeira-12-2"), IMG("bonsai-jabuticabeira-12-3"), IMG("bonsai-jabuticabeira-12-4")] },
   { id: "bonsai-jabuticabeira-4", nome: "Bonsai Jabuticabeira · 4 anos", especie: "Plinia cauliflora · aprox. 40 cm", categoria: "bonsai", ambiente: "externo", pet: "safe",
     descricao: "Casca lisa e clara, folhagem miúda, estrutura ainda em desenho. A peça de quem quer acompanhar a árvore desde cedo.", significado: "A jabuticabeira simboliza fartura, raízes e paciência — a árvore de quem valoriza o tempo.", preco: 790, img: IMG("bonsai-jabuticabeira-4") },
-  { id: "bonsai-mini-jabuticabeira", nome: "Bonsai Mini Jabuticabeira", especie: "Plinia cauliflora · porte mini", categoria: "bonsai", ambiente: "externo", pet: "safe",
+  { id: "bonsai-mini-jabuticabeira", oculto: true, nome: "Bonsai Mini Jabuticabeira", especie: "Plinia cauliflora · porte mini", categoria: "bonsai", ambiente: "externo", pet: "safe",
     descricao: "A menor das nossas jabuticabeiras — folhagem miúda e tronco ainda jovem, começando a ganhar forma. O começo de uma árvore para acompanhar a vida toda.", significado: "A jabuticabeira simboliza fartura, raízes e paciência — a árvore de quem valoriza o tempo.", preco: 300, img: IMG("bonsai-mini-jabuticabeira") },
   { id: "bonsai-amora-17", nome: "Bonsai Amora · 16 anos", especie: "Morus nigra · aprox. 50 cm", categoria: "bonsai", ambiente: "externo", pet: "safe",
     descricao: "Dezesseis anos em meio metro. Tronco engrossado, casca fissurada, e fruta escura na estação — árvore que dá colheita numa mesa de sala.", significado: "A amoreira simboliza sabedoria, fartura e a doçura da vida colhida com paciência.", preco: 1550, img: IMG("bonsai-amora-17") },
@@ -262,7 +262,7 @@ const PRODUCTS = [
     descricao: "Tronco com casca, cada um diferente do outro. Combina com bonsai de casca rugosa, e o peso sustenta maxi kokedama.", preco: 170, imgs: ["assets/bases/tronco-natural.jpg", "assets/bases/tronco-natural-uso.jpg"] },
   { id: "suporte-tripe-60", nome: "Suporte · tripé de ferro · 60 cm", especie: "Suporte de chão · ferro preto · aro 18 cm · altura 60 cm", categoria: "suporte", suporte: true,
     descricao: "O tripé mais alto, para as maxi kokedamas e peças de grande porte ganharem destaque de canto de sala.", preco: 120, imgs: ["assets/bases/tripe-60.jpg", "assets/bases/tripe-60-uso.jpg"] },
-  { id: "suporte-tronco-alto", nome: "Suporte · tronco alto", especie: "Suporte especial · madeira clara · medidas variáveis", categoria: "suporte", suporte: true,
+  { id: "suporte-tronco-alto", oculto: true, nome: "Suporte · tronco alto", especie: "Suporte especial · madeira clara · medidas variáveis", categoria: "suporte", suporte: true,
     descricao: "Cilindro de madeira clara com haste fina. Eleva a esfera bem acima da superfície — a base mais vertical da linha.", preco: 120, imgs: ["assets/bases/tronco-alto.jpg", "assets/bases/tronco-alto-uso.jpg"] },
   { id: "suporte-madeira-aro-duplo", nome: "Suporte · madeira com aro duplo", especie: "Suporte · madeira e ferro · dois aros em alturas diferentes", categoria: "suporte", suporte: true,
     descricao: "Duas hastes na mesma base, em alturas distintas. Para montar duas peças pequenas juntas, em composição.", preco: 80, imgs: ["assets/bases/madeira-aro-duplo.jpg", "assets/bases/madeira-aro-duplo-uso.jpg"] },
