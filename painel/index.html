@@ -127,7 +127,7 @@
 <!-- App -->
 <div id="appView" class="hidden">
   <header class="top">
-    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v212 · Nova peça: Bonsai Caliandra Rosa · 3 anos (R$390 · 2 em estoque)</span>
+    <b>✿ Atelier Nagori</b><span style="font-size:.62rem;opacity:.55;margin-left:7px;letter-spacing:.02em">v213 · Registrar peça perdida/extraviada (vira prejuízo no DRE, baixa estoque)</span>
     <button class="sair" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
@@ -197,6 +197,11 @@
         <p class="small muted" style="margin-top:-4px">Peças que você tirou do ateliê pra dar de presente — pelo custo (o quanto investiu nelas).</p>
         <div id="fBrindes"></div>
       </div>
+      <div class="card" id="perdaCard" style="display:none">
+        <h2>📦 Perdas e extravios</h2>
+        <p class="small muted" style="margin-top:-4px">Peças perdidas, extraviadas ou danificadas que saíram do estoque sem venda — pelo custo (o prejuízo que precisa ser coberto).</p>
+        <div id="fPerdas"></div>
+      </div>
       <div class="card">
         <h2>Custo fixo mensal</h2>
         <p class="small muted" style="margin-top:-4px">Contas que se repetem todo mês (telefone, internet, aluguel…). Cadastre uma vez e acompanhe o total por mês.</p>
@@ -257,6 +262,9 @@
           </label>
           <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin:.1rem 0 .2rem;cursor:pointer">
             <input type="checkbox" id="vBrinde" style="width:auto;margin:0" /> 🎁 Brinde / presente <span class="small muted">(sai com R$ 0, mantém o custo)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin:.1rem 0 .2rem;cursor:pointer">
+            <input type="checkbox" id="vPerda" style="width:auto;margin:0" /> 📦 Perda / extravio <span class="small muted">(peça perdida ou danificada — sai do estoque e vira prejuízo)</span>
           </label>
           <label>Canal</label>
           <select id="vCanal">
@@ -2475,12 +2483,13 @@ function renderFinanceiro(){
   // ===== DRE (margem de contribuição, acumulado desde a abertura) =====
   if(el("fDre")){
     const DESP_OPER=new Set(["patrocinio","telefone","displays","papelaria","banners","porta-adubo","outro"]);
-    let receita=0, deducoes=0, cmv=0, brindeCusto=0;
+    let receita=0, deducoes=0, cmv=0, brindeCusto=0, perdaCusto=0;
     // Quebra do CMV por tipo de custo (plantas, musgo, mão de obra…), rateando o custo
     // de cada venda pelos componentes do custo cadastrado da peça — assim a soma bate com o CMV.
     const compTot={planta:0,insumo:0,substrato:0,mao:0,adubo:0,embalagem:0,linha:0,enfeite:0,material:0};
     VENDAS.forEach(v=>{
       if(v.canal==="brinde"){ brindeCusto += Number(v.custo||0); return; }  // presente: custo vai pra linha própria
+      if(v.canal==="perda"){ perdaCusto += Number(v.custo||0); return; }    // perda/extravio: custo vira prejuízo na linha própria
       const val=Number(v.valor||0); receita+=val;
       const obs=v.obs||"";
       const cardRate = /Débito/.test(obs)?TAXA_DEBITO : (/(Crédito|Cartão)/.test(obs)?TAXA_CARTAO : 0);
@@ -2513,7 +2522,7 @@ function renderFinanceiro(){
     VENDAS.forEach(v=>{ freteRec+=Number(v.frete||0); freteRep+=Number(v.frete_repasse||0); });
     const freteSobra=freteRec-freteRep;
     const temFrete=(freteRec>0||freteRep>0);
-    const resultado=margem-despOper+freteSobra-brindeCusto-freteSuporte-maoVendida;
+    const resultado=margem-despOper+freteSobra-brindeCusto-perdaCusto-freteSuporte-maoVendida;
     const custoVar=cmv+deducoes;
     const estoqueValor=PRODUTOS.reduce((a,p)=>a+Number(p.estoque||0)*Number(p.custo||0),0);
     const row=(l,v,o={})=>{
@@ -2536,6 +2545,7 @@ function renderFinanceiro(){
       ["🏢 Despesas operacionais (fixas + marketing…)", despOper],
       ["🚚 Frete de suportes", freteSuporte],
       ["🎁 Brindes e presentes", brindeCusto],
+      ["📦 Perdas / extravios", perdaCusto],
     ].filter(x=>Number(x[1])>0.005).sort((a,b)=>b[1]-a[1]);
     const custoGeral=custosTipo.reduce((a,x)=>a+Number(x[1]),0);
     const custosTipoHtml = custosTipo.map(([l,v,hl])=>{
@@ -2556,6 +2566,7 @@ function renderFinanceiro(){
         ) : "")
       + (maoVendida>0 ? row('<span style="color:var(--terra)">(−) Minha mão de obra (peças vendidas)</span>', maoVendida, {color:"var(--terra)"}) : "")
       + (brindeCusto>0 ? row('<span style="color:var(--terra)">(−) Brindes e presentes (custo)</span>', brindeCusto, {color:"var(--terra)"}) : "")
+      + (perdaCusto>0 ? row('<span style="color:var(--terra)">(−) Perdas / extravios (custo)</span>', perdaCusto, {color:"var(--terra)"}) : "")
       + (freteSuporte>0 ? row('<span style="color:var(--terra)">(−) Frete de suportes (material)</span>', freteSuporte, {color:"var(--terra)"}) : "")
       + row("= Resultado líquido (já tirando sua mão de obra)", resultado, {top:true, strong:true, color: resultado<0?"var(--terra)":"var(--moss)"})
       + `<div style="border-top:2px solid var(--line);margin-top:12px;padding-top:9px"><div style="font-weight:700;margin-bottom:4px">📊 Quanto você gasta de cada</div>`
@@ -2566,7 +2577,7 @@ function renderFinanceiro(){
       + row("Custo variável total (CMV + taxas)", custoVar)
       + row("💰 Valor parado em estoque", estoqueValor, {strong:true, color:"#c0963f"})
       + `</div>`
-      + `<p class="small muted" style="margin-top:9px">A <b>Margem de contribuição</b> conta só os <b>materiais</b> das peças (planta, musgo, adubo, embalagem…). A sua <b>mão de obra</b> sai mais embaixo, junto dos fretes — como você ainda não tem funcionário, ela é o quanto você se paga pelo trabalho. Por isso o <b>Resultado líquido já desconta o seu trabalho</b>: é o lucro real depois de se pagar. "Quanto você gasta de cada" soma os custos das peças vendidas (rateados do custo cadastrado) + taxas + operação, pra ver onde vai mais dinheiro. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo.${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}${brindeCusto>0?' Os <b>brindes/presentes</b> saem com R$ 0 de receita; o custo deles aparece como linha própria.':''}</p>`;
+      + `<p class="small muted" style="margin-top:9px">A <b>Margem de contribuição</b> conta só os <b>materiais</b> das peças (planta, musgo, adubo, embalagem…). A sua <b>mão de obra</b> sai mais embaixo, junto dos fretes — como você ainda não tem funcionário, ela é o quanto você se paga pelo trabalho. Por isso o <b>Resultado líquido já desconta o seu trabalho</b>: é o lucro real depois de se pagar. "Quanto você gasta de cada" soma os custos das peças vendidas (rateados do custo cadastrado) + taxas + operação, pra ver onde vai mais dinheiro. "Valor parado em estoque" = suas peças ainda não vendidas, pelo custo.${temFrete?' O <b>frete</b> não entra no faturamento (é repasse ao motorista): só a <b>sobra</b> (cobrado − repasse) entra no resultado.':''}${brindeCusto>0?' Os <b>brindes/presentes</b> saem com R$ 0 de receita; o custo deles aparece como linha própria.':''}${perdaCusto>0?' As <b>perdas/extravios</b> são peças que saíram do estoque sem venda: entram como prejuízo (o custo que você investiu nelas) numa linha própria.':''}</p>`;
     // ===== Veredito: "O Nagori compensa?" (usa os mesmos números do DRE) =====
     if(el("finVale")){
       const mes = nMeses>0?nMeses:1;
@@ -2613,6 +2624,28 @@ function renderFinanceiro(){
         + `<div class="kpi"><div class="v" style="color:#c0963f">${centBRL(c(brindes))}</div><div class="l">Custo total</div></div>`
         + `</div>`
         + `<div class="small muted" style="margin-top:10px;margin-bottom:2px">Últimos presentes:</div>`
+        + recentes.map(v=>`<div class="item"><span>${gesc(v.produto_nome||"Peça")}</span><span class="muted" style="white-space:nowrap">${(v.criado_em||"").slice(0,10).split("-").reverse().join("/")} · ${centBRL(v.custo||0)}</span></div>`).join("");
+    }
+  }
+  // ===== Perdas e extravios (resuminho) =====
+  if(el("fPerdas")){
+    const perdas=VENDAS.filter(v=>v.canal==="perda");
+    const card=el("perdaCard");
+    if(!perdas.length){ if(card) card.style.display="none"; el("fPerdas").innerHTML=""; }
+    else {
+      if(card) card.style.display="";
+      const mesP=perdas.filter(v=>(v.criado_em||"").slice(0,7)===ym);
+      const q=arr=>arr.reduce((a,v)=>a+Number(v.quantidade||1),0);
+      const c=arr=>arr.reduce((a,v)=>a+Number(v.custo||0),0);
+      const recentes=perdas.slice().sort((a,b)=>new Date(b.criado_em)-new Date(a.criado_em)).slice(0,6);
+      el("fPerdas").innerHTML =
+          `<div class="kpis" style="margin-top:6px">`
+        + `<div class="kpi"><div class="v">${q(mesP)}</div><div class="l">Peças este mês</div></div>`
+        + `<div class="kpi"><div class="v" style="color:var(--terra)">${centBRL(c(mesP))}</div><div class="l">Prejuízo este mês</div></div>`
+        + `<div class="kpi"><div class="v">${q(perdas)}</div><div class="l">Peças no total</div></div>`
+        + `<div class="kpi"><div class="v" style="color:var(--terra)">${centBRL(c(perdas))}</div><div class="l">Prejuízo total</div></div>`
+        + `</div>`
+        + `<div class="small muted" style="margin-top:10px;margin-bottom:2px">Últimas perdas:</div>`
         + recentes.map(v=>`<div class="item"><span>${gesc(v.produto_nome||"Peça")}</span><span class="muted" style="white-space:nowrap">${(v.criado_em||"").slice(0,10).split("-").reverse().join("/")} · ${centBRL(v.custo||0)}</span></div>`).join("");
     }
   }
@@ -2874,13 +2907,15 @@ function totaisVenda(){
   const bruto=itensVenda.reduce((a,it)=>a+Number(it.valor||0),0);
   const custoTotal=itensVenda.reduce((a,it)=>a+(it.custoUnit!=null?Number(it.custoUnit)*Number(it.qtd||1):0),0);
   const brinde = el("vBrinde") && el("vBrinde").checked;
-  const desc = brinde?0:vendaDescTotal(bruto);             // desconto da venda inteira
+  const perda = el("vPerda") && el("vPerda").checked;
+  const semReceita = brinde || perda;                      // os dois saem com R$ 0 e mantêm o custo
+  const desc = semReceita?0:vendaDescTotal(bruto);         // desconto da venda inteira
   const total = +(bruto - desc).toFixed(2);                // total após desconto (antes do Pix)
   const pixOn = el("vPix").checked;
   const pgto = el("vPgto") ? el("vPgto").value : "dinheiro";
-  const canal = brinde ? "brinde" : (el("vCanal") ? el("vCanal").value : "loja");
-  if(brinde){
-    return {bruto, desc:0, total:bruto, custoTotal, brinde:true, pixOn:false, valor:0, pgto, canal, taxaCartao:0, recebido:0, cafe:0, liquido:0, temDeducao:false};
+  const canal = perda ? "perda" : (brinde ? "brinde" : (el("vCanal") ? el("vCanal").value : "loja"));
+  if(semReceita){
+    return {bruto, desc:0, total:bruto, custoTotal, brinde, perda, semReceita:true, pixOn:false, valor:0, pgto, canal, taxaCartao:0, recebido:0, cafe:0, liquido:0, temDeducao:false};
   }
   const valor = pixOn ? total*(1-PIX_DESC) : total;        // valor que o cliente paga
   const taxaCartao = valor*taxaForma(pgto);
@@ -2902,10 +2937,15 @@ function renderItensVenda(){
       <button type="button" class="btn mini sec" onclick="removerItemVenda(${i})">remover</button>
     </div>`).join("");
   const t=totaisVenda();
-  if(t.brinde){
+  if(t.semReceita){
     let hb=`<div class="item" style="font-weight:600"><span>Valor de tabela</span><span>${BRL(t.total)}</span></div>`;
-    hb+=`<div class="item" style="color:var(--moss);font-weight:600"><span>🎁 Presente — cliente paga</span><span>R$ 0,00</span></div>`;
-    hb+=`<div class="item small muted"><span>Custo das peças (seu investimento no presente)</span><span>${BRL(t.custoTotal)}</span></div>`;
+    if(t.perda){
+      hb+=`<div class="item" style="color:var(--terra);font-weight:600"><span>📦 Perda / extravio — sem receita</span><span>R$ 0,00</span></div>`;
+      hb+=`<div class="item small muted"><span>Custo da peça perdida (prejuízo)</span><span>${BRL(t.custoTotal)}</span></div>`;
+    } else {
+      hb+=`<div class="item" style="color:var(--moss);font-weight:600"><span>🎁 Presente — cliente paga</span><span>R$ 0,00</span></div>`;
+      hb+=`<div class="item small muted"><span>Custo das peças (seu investimento no presente)</span><span>${BRL(t.custoTotal)}</span></div>`;
+    }
     el("vResumo").innerHTML=hb; return;
   }
   let h="";
@@ -2947,7 +2987,8 @@ document.querySelectorAll("#vDescTipoSel button").forEach(b=> b.addEventListener
   renderItensVenda();
 }));
 el("vPix").addEventListener("change",renderItensVenda);
-if(el("vBrinde")) el("vBrinde").addEventListener("change",renderItensVenda);
+if(el("vBrinde")) el("vBrinde").addEventListener("change",()=>{ if(el("vBrinde").checked && el("vPerda")) el("vPerda").checked=false; renderItensVenda(); });
+if(el("vPerda")) el("vPerda").addEventListener("change",()=>{ if(el("vPerda").checked && el("vBrinde")) el("vBrinde").checked=false; renderItensVenda(); });
 if(el("vCanal")) el("vCanal").addEventListener("change",renderItensVenda);
 if(el("vPgto")) el("vPgto").addEventListener("change",renderItensVenda);
 if(el("vFrete")) el("vFrete").addEventListener("input",renderItensVenda);
@@ -2964,21 +3005,24 @@ el("vendaForm").addEventListener("submit", async (e)=>{
   if(el("vProduto").value && !itensVenda.some(it=>it.id===el("vProduto").value)) addItemVenda();
   if(!itensVenda.length){ el("vendaErr").textContent="Adicione ao menos uma peça à venda."; el("vendaErr").classList.remove("hidden"); el("vBusca").focus(); return; }
   const brinde=el("vBrinde")&&el("vBrinde").checked;
-  const pixOn=brinde?false:el("vPix").checked, canal=brinde?"brinde":el("vCanal").value, pgto=el("vPgto").value;
+  const perda=el("vPerda")&&el("vPerda").checked;
+  const semReceita=brinde||perda;
+  const pixOn=semReceita?false:el("vPix").checked, canal=perda?"perda":(brinde?"brinde":el("vCanal").value), pgto=el("vPgto").value;
   const fator=pixOn?(1-PIX_DESC):1;
-  const cartaoFee = brinde?0:taxaForma(pgto);
-  const cafePct = (!brinde&&canal==="cafe")?CAFE_PCT:0;
+  const cartaoFee = semReceita?0:taxaForma(pgto);
+  const cafePct = (!semReceita&&canal==="cafe")?CAFE_PCT:0;
   const obsBase=el("vObs").value.trim();
-  const fc=brinde?{cobrado:0,repasse:0,sobra:0}:freteVenda();
+  const fc=semReceita?{cobrado:0,repasse:0,sobra:0}:freteVenda();
   const brutoV = itensVenda.reduce((a,it)=>a+Number(it.valor||0),0);
-  const descR = brinde?0:vendaDescTotal(brutoV);
+  const descR = semReceita?0:vendaDescTotal(brutoV);
   const descFator = (brutoV>0)?(brutoV-descR)/brutoV:1;              // distribui o desconto proporcional entre as peças
   const rows=itensVenda.map((it,i)=>{
-    const valorItem=brinde?0:+(Number(it.valor||0)*descFator*fator).toFixed(2);   // valor pago pelo cliente (já com desconto e Pix)
+    const valorItem=semReceita?0:+(Number(it.valor||0)*descFator*fator).toFixed(2);   // valor pago pelo cliente (já com desconto e Pix)
     const recebidoItem=valorItem*(1-cartaoFee);                        // após maquininha
     const liquidoItem=+(recebidoItem*(1-cafePct)).toFixed(2);          // líquido Nagori
     const notas=[];
-    if(brinde){ notas.push("🎁 presente"); }
+    if(perda){ notas.push("📦 perda/extravio"); }
+    else if(brinde){ notas.push("🎁 presente"); }
     else {
       notas.push(labelForma(pgto));
       if(descR>0) notas.push(vendaDesc.tipo==="pct" ? `desc. ${Math.min(Number(vendaDesc.val||0),100)}%` : `desc. ${BRL(descR)}`);
@@ -3017,6 +3061,7 @@ el("vendaForm").addEventListener("submit", async (e)=>{
   if(el("vPgto")) el("vPgto").value="dinheiro";
   if(el("vFrete")) el("vFrete").value=""; if(el("vFreteRep")) el("vFreteRep").value="";
   if(el("vBrinde")) el("vBrinde").checked=false;
+  if(el("vPerda")) el("vPerda").checked=false;
   vendaDescReset();
   el("vBusca").value=""; el("vProduto").value="";
   renderItensVenda();
@@ -3024,7 +3069,7 @@ el("vendaForm").addEventListener("submit", async (e)=>{
   await carregar(); show("painel");
 });
 
-const CANAL_LABEL={loja:"🏪 Loja",feira:"🎪 Feira",cafe:"☕ Café",site:"🌐 Site",whatsapp:"💬 WhatsApp",direto:"🤝 Direto",brinde:"🎁 Presente"};
+const CANAL_LABEL={loja:"🏪 Loja",feira:"🎪 Feira",cafe:"☕ Café",site:"🌐 Site",whatsapp:"💬 WhatsApp",direto:"🤝 Direto",brinde:"🎁 Presente",perda:"📦 Perda / extravio"};
 function renderVendas(){
   const lista = CAFE_MODE ? (VENDAS||[]).filter(v=>v.canal==="cafe") : (VENDAS||[]);
   if(!lista.length){ el("listaVendas").textContent = CAFE_MODE ? "Nenhuma venda do café ainda." : "Nenhuma venda registrada ainda."; return; }
