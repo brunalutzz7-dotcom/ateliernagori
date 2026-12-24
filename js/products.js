@@ -38,7 +38,7 @@ function fotoEmBreve() {
 }
 
 /* Versão das fotos: incremente ao trocar qualquer imagem para o navegador buscar a nova (evita cache). */
-const ASSET_V = "251";
+const ASSET_V = "252";
 const IMG = (id) => `assets/produtos/${id}.jpg?v=${ASSET_V}`;
 
 /* Categorias (seções do catálogo) ------------------------------------- */
@@ -218,6 +218,8 @@ const PRODUCTS = [
     descricao: "Tronco engrossado, casca rugosa e ramificação já aberta. Flor em pompom rosado quase o ano inteiro.", significado: "A caliandra, de flor em pompom, simboliza afeto, delicadeza e alegria que se renova.", preco: 640, img: IMG("bonsai-caliandra-9") },
   { id: "bonsai-caliandra-4", nome: "Bonsai Caliandra Rosa · 4 anos", especie: "Calliandra brevipes · aprox. 40 cm", categoria: "bonsai", ambiente: "externo", pet: "toxic",
     descricao: "Folhagem fininha e rendada que se fecha ao toque, e flores em pompom rosa que surgem ao longo do ano. Tronco já com casca e movimento, ramificação aberta — quatro anos de condução numa árvore cheia de delicadeza.", significado: "A caliandra, de flor em pompom, simboliza afeto, delicadeza e alegria que se renova a cada floração.", preco: 500, imgs: [IMG("bonsai-caliandra-4"), IMG("bonsai-caliandra-4-2"), IMG("bonsai-caliandra-4-3")] },
+  { id: "bonsai-caliandra-3", nome: "Bonsai Caliandra Rosa · 3 anos", especie: "Calliandra brevipes · aprox. 35 cm", categoria: "bonsai", ambiente: "externo", pet: "toxic",
+    descricao: "A caliandra em versão mais jovem: folhagem fininha e rendada que se fecha ao toque, e flores em pompom rosa ao longo do ano. Tronco já com casca e movimento, copa aberta ainda em formação — três anos de condução, num porte menor e delicado.", significado: "A caliandra, de flor em pompom, simboliza afeto, delicadeza e alegria que se renova a cada floração.", preco: 390, img: IMG("bonsai-caliandra-3") },
   { id: "bonsai-jasmim-anao-6", nome: "Bonsai Jasmim Anão · 6 anos", especie: "Jasminum sp. · anão · aprox. 30 cm", categoria: "bonsai", ambiente: "externo", pet: "toxic",
     descricao: "Seis anos de condução num tronco que já engrossou, criou casca e recebeu líquen. Floresce branco ao entardecer e perfuma um ambiente inteiro. Espécie difícil de encontrar já formada.", significado: "O jasmim simboliza amor puro, doçura e boas energias — seu perfume traz paz ao lar.", preco: 790, img: IMG("bonsai-jasmim-anao-6") },
   { id: "bonsai-buxus-9", nome: "Bonsai Buxus · 9 anos", especie: "Buxus harlandii · aprox. 20 cm", categoria: "bonsai", ambiente: "externo", pet: "toxic",
